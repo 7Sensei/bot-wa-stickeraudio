@@ -1,6 +1,8 @@
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
+  fetchLatestWaWebVersion,
+  fetchLatestBaileysVersion,
 } from '@whiskeysockets/baileys';
 import readline from 'readline';
 import pino from 'pino';
@@ -26,6 +28,34 @@ async function promptPhoneNumber(): Promise<string> {
 }
 
 /**
+ * Mengambil versi WhatsApp Web terbaru secara dinamis untuk mencegah error 405
+ * (Connection Failure) akibat versi bawaan Baileys yang kedaluwarsa.
+ */
+async function resolveWaVersion(): Promise<[number, number, number] | undefined> {
+  try {
+    const waWeb = await fetchLatestWaWebVersion({});
+    if (waWeb?.version) {
+      logger.info({ version: waWeb.version, source: 'wa-web' }, 'Menggunakan versi WhatsApp Web terbaru');
+      return waWeb.version;
+    }
+  } catch (err) {
+    logger.warn({ err }, 'Gagal mengambil versi WA Web langsung, mencoba fallback ke Baileys');
+  }
+
+  try {
+    const baileysVer = await fetchLatestBaileysVersion();
+    if (baileysVer?.version) {
+      logger.info({ version: baileysVer.version, source: 'baileys' }, 'Menggunakan versi Baileys terbaru');
+      return baileysVer.version;
+    }
+  } catch (err) {
+    logger.warn({ err }, 'Gagal mengambil versi terbaru Baileys, memakai versi bawaan');
+  }
+
+  return undefined;
+}
+
+/**
  * Inisialisasi dan koneksi bot WhatsApp menggunakan Baileys
  */
 async function startBot(): Promise<void> {
@@ -35,12 +65,14 @@ async function startBot(): Promise<void> {
   await ensureTempDir();
   await cleanupTempDir();
 
-  // 1. Muat sesi otentikasi multi-file dari folder auth/
+  // 1. Muat sesi otentikasi multi-file dari folder auth/ dan versi WA Web terbaru
   const { state, saveCreds } = await useMultiFileAuthState(config.authDir);
+  const version = await resolveWaVersion();
 
   // 2. Buat socket WhatsApp Baileys
   const sock = makeWASocket({
     auth: state,
+    version,
     logger: pino({ level: 'silent' }), // Log internal Baileys dibuat silent agar terminal Termux bersih
     printQRInTerminal: false,          // Gunakan kode pairing, bukan QR code
     browser: ['Ubuntu', 'Chrome', '20.0.04'],
@@ -100,8 +132,14 @@ async function startBot(): Promise<void> {
       logger.warn({ statusCode, shouldReconnect }, 'Koneksi WhatsApp tertutup');
 
       if (shouldReconnect) {
-        logger.info('Menyambung ulang ke WhatsApp dalam 3 detik...');
-        setTimeout(() => startBot(), 3000);
+        if (statusCode === 405) {
+          logger.warn(
+            'Error 405: Koneksi ditolak server WhatsApp (sesi/versi WA Web kedaluwarsa). Jika terus berulang, hentikan bot lalu hapus folder auth/ dan tautkan ulang.'
+          );
+        }
+        const delayMs = statusCode === 405 ? 10000 : 3000;
+        logger.info(`Menyambung ulang ke WhatsApp dalam ${delayMs / 1000} detik...`);
+        setTimeout(() => startBot(), delayMs);
       } else {
         logger.error(
           'Perangkat telah Keluar (Logged Out). Hapus isi folder auth/ jika ingin menautkan nomor baru.'
