@@ -204,9 +204,96 @@ export async function imageToSticker(
   }
 }
 
+interface AnimatedWebpStep {
+  size: number;
+  fps: number;
+  qscale: number;
+  compressionLevel: number;
+}
+
+const STICKER_LADDER: AnimatedWebpStep[] = [
+  { size: 512, fps: 12, qscale: 45, compressionLevel: 4 },
+  { size: 384, fps: 10, qscale: 35, compressionLevel: 5 },
+  { size: 320, fps: 8, qscale: 28, compressionLevel: 5 },
+  { size: 256, fps: 6, qscale: 20, compressionLevel: 6 },
+];
+
+const SOUND_STICKER_LADDER: AnimatedWebpStep[] = [
+  { size: 512, fps: 15, qscale: 55, compressionLevel: 4 },
+  { size: 512, fps: 12, qscale: 45, compressionLevel: 4 },
+  { size: 384, fps: 10, qscale: 35, compressionLevel: 5 },
+  { size: 320, fps: 8, qscale: 28, compressionLevel: 5 },
+  { size: 256, fps: 6, qscale: 22, compressionLevel: 6 },
+  { size: 224, fps: 5, qscale: 18, compressionLevel: 6 },
+];
+
 /**
- * Mengonversi video atau GIF menjadi WebP Stiker animasi 512x512
- * Dibatasi maksimal 10 detik dan optimasi frame rate agar ukuran < 1MB untuk WhatsApp
+ * Mengonversi video menjadi WebP animasi menggunakan ladder adaptif
+ * (menurunkan resolusi, fps, qscale, serta menaikkan compression_level bertahap)
+ * hingga ukuran akhir (termasuk EXIF) muat di bawah batas byte yang ditentukan.
+ */
+async function encodeAnimatedWebpWithLadder(
+  inputPath: string,
+  clipSeconds: number,
+  maxFinalBytes: number,
+  ladder: AnimatedWebpStep[],
+  startIndex = 0,
+  options?: StickerOptions
+): Promise<Buffer | null> {
+  const METADATA_RESERVE = 2_000;
+  const targetLimit = maxFinalBytes - METADATA_RESERVE;
+  const outputPath = createTempFilePath('webp');
+
+  try {
+    for (let i = startIndex; i < ladder.length; i++) {
+      const step = ladder[i]!;
+      await new Promise<void>((resolve, reject) => {
+        ffmpeg(inputPath)
+          .duration(clipSeconds)
+          .outputOptions([
+            '-vcodec', 'libwebp',
+            '-vf', `fps=${step.fps},scale=${step.size}:${step.size}:force_original_aspect_ratio=decrease,pad=${step.size}:${step.size}:(${step.size}-iw)/2:(${step.size}-ih)/2:color=0x00000000`,
+            '-loop', '0',
+            '-lossless', '0',
+            '-qscale', String(step.qscale),
+            '-compression_level', String(step.compressionLevel),
+            '-preset', 'default',
+            '-an',
+          ])
+          .output(outputPath)
+          .on('end', () => resolve())
+          .on('error', (err) => reject(err))
+          .run();
+      });
+
+      const webpBuffer = await fs.readFile(outputPath);
+
+      if (webpBuffer.length <= targetLimit) {
+        const withExif = await embedStickerExif(
+          webpBuffer,
+          options?.packName || config.stickerPackName,
+          options?.authorName || config.stickerAuthorName,
+          options?.categories
+        );
+
+        if (withExif.length <= maxFinalBytes) {
+          logger.debug(
+            { size: step.size, fps: step.fps, qscale: step.qscale, bytes: withExif.length },
+            'Berhasil mengompresi stiker animasi'
+          );
+          return withExif;
+        }
+      }
+    }
+    return null;
+  } finally {
+    await deleteTempFile(outputPath);
+  }
+}
+
+/**
+ * Mengonversi video atau GIF menjadi WebP Stiker animasi
+ * Dibatasi maksimal 10 detik dan menggunakan ladder adaptif agar ukuran < 1MB untuk WhatsApp
  */
 export async function videoToSticker(
   input: Buffer | string,
@@ -214,7 +301,6 @@ export async function videoToSticker(
 ): Promise<Buffer> {
   let inputPath = '';
   let needDeleteInput = false;
-  const outputPath = createTempFilePath('webp');
 
   try {
     if (Buffer.isBuffer(input)) {
@@ -225,38 +311,21 @@ export async function videoToSticker(
     }
 
     const maxDuration = config.maxStickerVideoDurationSec;
+    const videoDuration = await getVideoDuration(inputPath);
+    const clipSeconds = Math.min(maxDuration, videoDuration || maxDuration);
 
-    await new Promise<void>((resolve, reject) => {
-      ffmpeg(inputPath)
-        .duration(maxDuration)
-        .outputOptions([
-          '-vcodec', 'libwebp',
-          '-vf', 'fps=12,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(512-iw)/2:(512-ih)/2:color=0x00000000',
-          '-loop', '0',
-          '-lossless', '0',
-          '-qscale', '45',
-          '-preset', 'default',
-          '-an',
-        ])
-        .output(outputPath)
-        .on('end', () => resolve())
-        .on('error', (err) => reject(err))
-        .run();
-    });
+    const finalBuffer = await encodeAnimatedWebpWithLadder(
+      inputPath,
+      clipSeconds,
+      1024 * 1024,
+      STICKER_LADDER,
+      0,
+      options
+    );
 
-    const webpBuffer = await fs.readFile(outputPath);
-
-    // Periksa ukuran stiker akhir (WhatsApp membatasi stiker maksimal 1MB)
-    if (webpBuffer.length > 1024 * 1024) {
+    if (!finalBuffer) {
       throw new Error('Ukuran stiker animasi melebihi batas 1MB WhatsApp');
     }
-
-    const finalBuffer = await embedStickerExif(
-      webpBuffer,
-      options?.packName || config.stickerPackName,
-      options?.authorName || config.stickerAuthorName,
-      options?.categories
-    );
 
     return finalBuffer;
   } catch (error) {
@@ -275,14 +344,13 @@ export async function videoToSticker(
     throw error;
   } finally {
     if (needDeleteInput) await deleteTempFile(inputPath);
-    await deleteTempFile(outputPath);
   }
 }
 
 /**
  * Mengonversi video menjadi Stiker Bersuara (Sound Sticker):
- * - Menghasilkan WebP animasi 512x512 yang ukurannya di bawah batas 500 KB (dikurangi cadangan EXIF 2 KB)
- * - Menerapkan ladder kualitas adaptif (kombinasi fps dan qscale) hingga muat
+ * - Menghasilkan WebP animasi yang ukurannya di bawah batas 500 KB
+ * - Menerapkan ladder kualitas + resolusi adaptif (dimulai sesuai durasi video) hingga muat
  * - Mengekstrak audio Ogg Opus durasi sama persis
  * - Menghitung durationMs
  */
@@ -310,64 +378,23 @@ export async function videoToSoundSticker(
     const audio = await videoToStickerAudio(inputPath, clipSeconds);
     const hasAudio = audio !== null;
 
-    // 3. Batas ukuran 500.000 byte dikurangi cadangan EXIF 2.000 byte = 498.000 byte
-    const MAX_ANIMATED_BYTES = 500_000;
-    const METADATA_RESERVE = 2_000;
-    const targetLimit = MAX_ANIMATED_BYTES - METADATA_RESERVE;
-
-    // Ladder kualitas adaptif dari tinggi ke rendah
-    const LADDER = [
-      { fps: 15, qscale: 55 },
-      { fps: 12, qscale: 45 },
-      { fps: 10, qscale: 40 },
-      { fps: 10, qscale: 30 },
-      { fps: 8,  qscale: 25 },
-      { fps: 6,  qscale: 20 },
-    ];
-
-    let finalSticker: Buffer | null = null;
-    const outputPath = createTempFilePath('webp');
-
-    try {
-      for (const step of LADDER) {
-        await new Promise<void>((resolve, reject) => {
-          ffmpeg(inputPath)
-            .duration(clipSeconds)
-            .outputOptions([
-              '-vcodec', 'libwebp',
-              '-vf', `fps=${step.fps},scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(512-iw)/2:(512-ih)/2:color=0x00000000`,
-              '-loop', '0',
-              '-lossless', '0',
-              '-qscale', String(step.qscale),
-              '-preset', 'default',
-              '-an',
-            ])
-            .output(outputPath)
-            .on('end', () => resolve())
-            .on('error', (err) => reject(err))
-            .run();
-        });
-
-        const webpBuffer = await fs.readFile(outputPath);
-
-        // Jika ukuran WebP sebelum EXIF muat di batas target
-        if (webpBuffer.length <= targetLimit) {
-          const withExif = await embedStickerExif(
-            webpBuffer,
-            options?.packName || config.stickerPackName,
-            options?.authorName || config.stickerAuthorName,
-            options?.categories
-          );
-
-          if (withExif.length <= MAX_ANIMATED_BYTES) {
-            finalSticker = withExif;
-            break;
-          }
-        }
-      }
-    } finally {
-      await deleteTempFile(outputPath);
+    // 3. Pilih titik awal ladder berdasarkan durasi agar tidak membuang waktu di Termux
+    //    > 7 detik: langsung mulai di 384px; > 4 detik: mulai di 512px fps 12; <= 4 detik: mulai dari atas
+    let startIndex = 0;
+    if (clipSeconds > 7) {
+      startIndex = 2;
+    } else if (clipSeconds > 4) {
+      startIndex = 1;
     }
+
+    const finalSticker = await encodeAnimatedWebpWithLadder(
+      inputPath,
+      clipSeconds,
+      500_000,
+      SOUND_STICKER_LADDER,
+      startIndex,
+      options
+    );
 
     if (!finalSticker) {
       throw new Error('Tidak dapat mengompresi stiker animasi di bawah batas 500 KB. Coba gunakan video dengan durasi lebih singkat.');
