@@ -1,11 +1,11 @@
 import { downloadMediaMessage, type WAMessage, type proto } from '@whiskeysockets/baileys';
-import { logger } from './logger.js';
 
 export interface ParsedMedia {
   mimetype: string;
   fileLength?: number;
   seconds?: number;
   isAnimated?: boolean;
+  fileName?: string;
   download: () => Promise<Buffer>;
 }
 
@@ -19,133 +19,170 @@ export interface ParsedCommand {
   media?: ParsedMedia | null;
 }
 
+const EXT_MIME_MAP: Record<string, string> = {
+  '.webm': 'video/webm',
+  '.mp4': 'video/mp4',
+  '.mkv': 'video/x-matroska',
+  '.mov': 'video/quicktime',
+  '.avi': 'video/x-msvideo',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.opus': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+};
+
 /**
- * Mengekstrak teks dari berbagai tipe pesan WhatsApp
+ * Menentukan mimetype yang akurat dari header mimetype atau ekstensi nama file
+ * (penting untuk file .webm / .webp yang dikirim sebagai dokumen)
+ */
+function resolveMimeType(
+  rawMime?: string | null,
+  fileName?: string | null,
+  fallback = ''
+): string {
+  const mime = (rawMime || '').toLowerCase().trim();
+  if (mime && mime !== 'application/octet-stream') {
+    return mime;
+  }
+
+  if (fileName) {
+    const dotIdx = fileName.lastIndexOf('.');
+    if (dotIdx !== -1) {
+      const ext = fileName.slice(dotIdx).toLowerCase();
+      if (EXT_MIME_MAP[ext]) {
+        return EXT_MIME_MAP[ext];
+      }
+    }
+  }
+
+  return mime || fallback;
+}
+
+/**
+ * Mengambil documentMessage baik langsung maupun yang terbungkus documentWithCaptionMessage
+ */
+function unwrapDocumentMessage(
+  msg: proto.IMessage | null | undefined
+): proto.Message.IDocumentMessage | null | undefined {
+  return msg?.documentMessage || msg?.documentWithCaptionMessage?.message?.documentMessage;
+}
+
+/**
+ * Mengekstrak teks/caption dari berbagai tipe pesan WhatsApp (termasuk dokumen ber-caption)
  */
 export function extractMessageText(message: proto.IMessage | null | undefined): string {
   if (!message) return '';
+
+  const doc = unwrapDocumentMessage(message);
 
   return (
     message.conversation ||
     message.extendedTextMessage?.text ||
     message.imageMessage?.caption ||
     message.videoMessage?.caption ||
+    doc?.caption ||
     ''
   ).trim();
 }
 
 /**
+ * Mengekstrak ParsedMedia dari sebuah container proto.IMessage
+ */
+function extractFromContainer(
+  container: proto.IMessage,
+  buildDownloadMsg: (subMsg: proto.IMessage) => WAMessage
+): ParsedMedia | null {
+  if (container.imageMessage) {
+    const img = container.imageMessage;
+    return {
+      mimetype: resolveMimeType(img.mimetype, null, 'image/jpeg'),
+      fileLength: Number(img.fileLength || 0),
+      isAnimated: false,
+      download: async () =>
+        (await downloadMediaMessage(buildDownloadMsg({ imageMessage: img }), 'buffer', {})) as Buffer,
+    };
+  }
+
+  if (container.videoMessage) {
+    const vid = container.videoMessage;
+    return {
+      mimetype: resolveMimeType(vid.mimetype, null, 'video/mp4'),
+      fileLength: Number(vid.fileLength || 0),
+      seconds: Number(vid.seconds || 0),
+      isAnimated: Boolean(vid.gifPlayback),
+      download: async () =>
+        (await downloadMediaMessage(buildDownloadMsg({ videoMessage: vid }), 'buffer', {})) as Buffer,
+    };
+  }
+
+  if (container.audioMessage) {
+    const aud = container.audioMessage;
+    return {
+      mimetype: resolveMimeType(aud.mimetype, null, 'audio/mp4'),
+      fileLength: Number(aud.fileLength || 0),
+      seconds: Number(aud.seconds || 0),
+      isAnimated: false,
+      download: async () =>
+        (await downloadMediaMessage(buildDownloadMsg({ audioMessage: aud }), 'buffer', {})) as Buffer,
+    };
+  }
+
+  if (container.stickerMessage) {
+    const stk = container.stickerMessage;
+    return {
+      mimetype: resolveMimeType(stk.mimetype, null, 'image/webp'),
+      fileLength: Number(stk.fileLength || 0),
+      isAnimated: Boolean(stk.isAnimated),
+      download: async () =>
+        (await downloadMediaMessage(buildDownloadMsg({ stickerMessage: stk }), 'buffer', {})) as Buffer,
+    };
+  }
+
+  const doc = unwrapDocumentMessage(container);
+  if (doc) {
+    const fileName = doc.fileName || undefined;
+    const mimetype = resolveMimeType(doc.mimetype, fileName, 'application/octet-stream');
+    return {
+      mimetype,
+      fileLength: Number(doc.fileLength || 0),
+      fileName,
+      isAnimated: mimetype === 'image/gif',
+      download: async () =>
+        (await downloadMediaMessage(buildDownloadMsg({ documentMessage: doc }), 'buffer', {})) as Buffer,
+    };
+  }
+
+  return null;
+}
+
+/**
  * Mengekstrak info media (langsung atau dari pesan yang dibalas / quoted)
  */
-export function extractMediaInfo(
-  fullMsg: WAMessage
-): ParsedMedia | null {
+export function extractMediaInfo(fullMsg: WAMessage): ParsedMedia | null {
   const msg = fullMsg.message;
   if (!msg) return null;
 
   // 1. Cek media langsung di pesan
-  if (msg.imageMessage) {
-    const img = msg.imageMessage;
-    return {
-      mimetype: img.mimetype || 'image/jpeg',
-      fileLength: Number(img.fileLength || 0),
-      isAnimated: false,
-      download: async () => {
-        return (await downloadMediaMessage(fullMsg, 'buffer', {})) as Buffer;
-      },
-    };
-  }
-
-  if (msg.videoMessage) {
-    const vid = msg.videoMessage;
-    return {
-      mimetype: vid.mimetype || 'video/mp4',
-      fileLength: Number(vid.fileLength || 0),
-      seconds: Number(vid.seconds || 0),
-      isAnimated: Boolean(vid.gifPlayback),
-      download: async () => {
-        return (await downloadMediaMessage(fullMsg, 'buffer', {})) as Buffer;
-      },
-    };
-  }
-
-  if (msg.audioMessage) {
-    const aud = msg.audioMessage;
-    return {
-      mimetype: aud.mimetype || 'audio/mp4',
-      fileLength: Number(aud.fileLength || 0),
-      seconds: Number(aud.seconds || 0),
-      isAnimated: false,
-      download: async () => {
-        return (await downloadMediaMessage(fullMsg, 'buffer', {})) as Buffer;
-      },
-    };
-  }
+  const directMedia = extractFromContainer(msg, () => fullMsg);
+  if (directMedia) return directMedia;
 
   // 2. Cek media dari pesan yang dibalas (quoted message)
   const quoted = msg.extendedTextMessage?.contextInfo?.quotedMessage;
   if (quoted) {
-    if (quoted.imageMessage) {
-      const qImg = quoted.imageMessage;
-      return {
-        mimetype: qImg.mimetype || 'image/jpeg',
-        fileLength: Number(qImg.fileLength || 0),
-        isAnimated: false,
-        download: async () => {
-          const fakeMsg = {
-            key: {
-              remoteJid: fullMsg.key.remoteJid,
-              id: fullMsg.message?.extendedTextMessage?.contextInfo?.stanzaId || '',
-              participant: fullMsg.message?.extendedTextMessage?.contextInfo?.participant || undefined,
-            },
-            message: { imageMessage: qImg },
-          } as WAMessage;
-          return (await downloadMediaMessage(fakeMsg, 'buffer', {})) as Buffer;
-        },
-      };
-    }
-
-    if (quoted.videoMessage) {
-      const qVid = quoted.videoMessage;
-      return {
-        mimetype: qVid.mimetype || 'video/mp4',
-        fileLength: Number(qVid.fileLength || 0),
-        seconds: Number(qVid.seconds || 0),
-        isAnimated: Boolean(qVid.gifPlayback),
-        download: async () => {
-          const fakeMsg = {
-            key: {
-              remoteJid: fullMsg.key.remoteJid,
-              id: fullMsg.message?.extendedTextMessage?.contextInfo?.stanzaId || '',
-              participant: fullMsg.message?.extendedTextMessage?.contextInfo?.participant || undefined,
-            },
-            message: { videoMessage: qVid },
-          } as WAMessage;
-          return (await downloadMediaMessage(fakeMsg, 'buffer', {})) as Buffer;
-        },
-      };
-    }
-
-    if (quoted.audioMessage) {
-      const qAud = quoted.audioMessage;
-      return {
-        mimetype: qAud.mimetype || 'audio/mp4',
-        fileLength: Number(qAud.fileLength || 0),
-        seconds: Number(qAud.seconds || 0),
-        isAnimated: false,
-        download: async () => {
-          const fakeMsg = {
-            key: {
-              remoteJid: fullMsg.key.remoteJid,
-              id: fullMsg.message?.extendedTextMessage?.contextInfo?.stanzaId || '',
-              participant: fullMsg.message?.extendedTextMessage?.contextInfo?.participant || undefined,
-            },
-            message: { audioMessage: qAud },
-          } as WAMessage;
-          return (await downloadMediaMessage(fakeMsg, 'buffer', {})) as Buffer;
-        },
-      };
-    }
+    return extractFromContainer(quoted, (subMsg) => ({
+      key: {
+        remoteJid: fullMsg.key.remoteJid,
+        id: fullMsg.message?.extendedTextMessage?.contextInfo?.stanzaId || '',
+        participant: fullMsg.message?.extendedTextMessage?.contextInfo?.participant || undefined,
+      },
+      message: subMsg,
+    } as WAMessage));
   }
 
   return null;

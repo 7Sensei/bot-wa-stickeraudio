@@ -19,7 +19,7 @@ export class StickerViewModel {
       stickerStore.getState().setProcessing(chatId, senderId, messageId);
       stickerStore.getState().setError(
         messageId,
-        '⚠️ Kirim gambar/video/GIF dengan caption *.s* atau balas (reply) media tersebut dengan *.s*!'
+        '⚠️ Kirim gambar/video/GIF/WebM/WebP dengan caption *.s* atau balas (reply) media tersebut dengan *.s*!'
       );
       return;
     }
@@ -33,7 +33,7 @@ export class StickerViewModel {
       stickerStore.getState().setProcessing(chatId, senderId, messageId);
       stickerStore.getState().setError(
         messageId,
-        '⚠️ Format media tidak didukung! Harap gunakan file gambar (JPG/PNG) atau video/GIF.'
+        '⚠️ Format media tidak didukung! Harap gunakan file gambar (JPG/PNG/WebP) atau video/GIF/WebM.'
       );
       return;
     }
@@ -118,7 +118,7 @@ export class StickerViewModel {
       stickerStore.getState().setProcessing(chatId, senderId, messageId);
       stickerStore.getState().setError(
         messageId,
-        '⚠️ Kirim video/GIF dengan caption *.som* atau balas (reply) video tersebut dengan *.som*!'
+        '⚠️ Kirim video/GIF/WebM dengan caption *.som* atau balas (reply) video tersebut dengan *.som*!'
       );
       return;
     }
@@ -126,12 +126,12 @@ export class StickerViewModel {
     const mimetype = media.mimetype.toLowerCase();
     const isVideo = mimetype.startsWith('video/') || Boolean(media.isAnimated);
 
-    // 2. Validasi tipe media (hanya video atau GIF, bukan gambar diam)
+    // 2. Validasi tipe media (hanya video, WebM, atau GIF, bukan gambar diam)
     if (!isVideo) {
       stickerStore.getState().setProcessing(chatId, senderId, messageId);
       stickerStore.getState().setError(
         messageId,
-        '⚠️ Fitur stiker bersuara hanya mendukung video atau GIF bersuara, bukan gambar diam.'
+        '⚠️ Fitur stiker bersuara hanya mendukung video, WebM, atau GIF bersuara, bukan gambar diam.'
       );
       return;
     }

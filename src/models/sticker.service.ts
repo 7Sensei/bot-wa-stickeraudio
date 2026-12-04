@@ -129,12 +129,35 @@ export async function embedStickerExif(
 }
 
 /**
+ * Memeriksa apakah buffer merupakan file WebP yang valid (header RIFF....WEBP)
+ */
+function isWebpBuffer(data: Buffer): boolean {
+  return (
+    data.length >= 20 &&
+    data.toString('ascii', 0, 4) === 'RIFF' &&
+    data.toString('ascii', 8, 12) === 'WEBP'
+  );
+}
+
+/**
  * Mengonversi gambar menjadi WebP Stiker 512x512 menggunakan ffmpeg
  */
 export async function imageToSticker(
   input: Buffer | string,
   options?: StickerOptions
 ): Promise<Buffer> {
+  // Jika input berupa WebP animasi (misal dikirim sebagai dokumen .webp), alihkan ke videoToSticker
+  if (Buffer.isBuffer(input) && isWebpBuffer(input)) {
+    try {
+      const info = inspectWebp(input);
+      if (info.animated) {
+        return await videoToSticker(input, options);
+      }
+    } catch {
+      // Lanjutkan ke konversi ffmpeg standar jika inspeksi gagal
+    }
+  }
+
   let inputPath = '';
   let needDeleteInput = false;
   const outputPath = createTempFilePath('webp');
@@ -237,6 +260,17 @@ export async function videoToSticker(
 
     return finalBuffer;
   } catch (error) {
+    // Beberapa build ffmpeg tidak mendukung decode animated WebP;
+    // jika input sudah berupa WebP <= 1MB, sisipkan EXIF langsung sebagai fallback
+    if (Buffer.isBuffer(input) && isWebpBuffer(input) && input.length <= 1024 * 1024) {
+      logger.warn({ err: error }, 'FFmpeg gagal decode WebP animasi, menggunakan buffer WebP asli dengan EXIF baru');
+      return await embedStickerExif(
+        input,
+        options?.packName || config.stickerPackName,
+        options?.authorName || config.stickerAuthorName,
+        options?.categories
+      );
+    }
     logger.error({ err: error }, 'Gagal mengonversi video ke stiker animasi');
     throw error;
   } finally {
