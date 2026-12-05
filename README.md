@@ -7,11 +7,12 @@ Bot WhatsApp otomatis untuk pembuatan stiker (gambar, video, GIF, dan stiker ber
 ## ⚡ Fitur Utama
 
 - 🎨 **Stiker Gambar & Animasi (`.s` / `.stiker`)**:
-  - Konversi gambar (JPG, PNG) menjadi stiker WebP 512x512 dengan padding transparan proporsional.
-  - Konversi video / GIF menjadi stiker animasi WebP (maksimal 10 detik, frame rate dioptimasi agar ukuran selalu `< 1MB` sesuai standar WhatsApp).
+  - Konversi gambar (JPG, PNG, WebP) menjadi stiker WebP 512x512 dengan padding transparan proporsional.
+  - Konversi video / GIF / WebM / dokumen WebP animasi menjadi stiker animasi WebP (maksimal 10 detik, menggunakan ladder resolusi adaptif agar ukuran selalu `< 1MB` sesuai standar WhatsApp).
+  - Mendukung balas stiker yang ada untuk mengganti metadata Pack & Author.
   - Kustomisasi metadata stiker (Pack Name & Author) langsung lewat perintah, contoh: `.s Kucing Lucu | By Sensei`.
 - 🔊 **Stiker Bersuara / Sound Sticker (`.som` / `.ss`)**:
-  - Mengubah video/GIF yang memiliki audio menjadi stiker animasi WhatsApp yang dapat mengeluarkan suara saat diketuk.
+  - Mengubah video / GIF / dokumen WebM yang memiliki audio menjadi stiker animasi WhatsApp yang dapat mengeluarkan suara saat diketuk.
   - Menggunakan kompresi adaptif agar ukuran WebP stiker tetap di bawah **500 KB** dan audio Ogg Opus di bawah **256 KB**.
   - Mendukung kustomisasi pack & author: `.som PackName | AuthorName`.
   - **Mekanisme Fallback Otomatis**: Jika video tidak memiliki stream suara, audionya senyap, atau pengiriman stiker bersuara gagal, bot secara otomatis mengirimkannya sebagai stiker animasi biasa disertai pemberitahuan ramah.
@@ -171,9 +172,9 @@ npm start
 
 | Perintah | Deskripsi | Contoh Penggunaan |
 |---|---|---|
-| `.s` / `.stiker` | Mengubah gambar/video/GIF menjadi stiker biasa | Kirim gambar dengan caption `.s` atau balas gambar dengan `.s` |
+| `.s` / `.stiker` | Mengubah gambar/video/GIF/WebM/WebP menjadi stiker biasa | Kirim media/dokumen dengan caption `.s` atau balas dengan `.s` |
 | `.s Pack \| Author` | Stiker dengan nama pack & pembuat kustom | `.s Stiker Lucu \| Mas Sensei` |
-| `.som` / `.ss` | Mengubah video menjadi **stiker bersuara** | Balas video dengan `.som` atau `.ss` |
+| `.som` / `.ss` | Mengubah video/GIF/dokumen WebM menjadi **stiker bersuara** | Balas video/WebM dengan `.som` atau `.ss` |
 | `.som Pack \| Author` | Stiker bersuara dengan pack & author kustom | `.som Lucu Banget \| Mas Sensei` |
 | `.audio` | Mengekstrak suara dari video menjadi MP3 | Balas pesan video dengan `.audio` |
 | `.vn` | Mengubah audio/video menjadi Voice Note WhatsApp | Balas pesan audio dengan `.vn` |
@@ -217,7 +218,8 @@ TypeScript 7.x menggunakan binary native yang tidak tersedia untuk Android ARM64
 ## 🛠️ Skrip Pengembangan
 
 - `npm run dev`: Menjalankan bot dengan fitur auto-reload (`tsx watch`).
-- `npm start`: Menjalankan bot dalam mode produksi.
+- `npm start`: Menjalankan bot dalam mode produksi (menu interaktif multi-sesi).
+- `npm run start:all`: Langsung menjalankan semua sesi tersimpan tanpa menu interaktif (`--all`).
 - `npm run typecheck`: Memverifikasi seluruh tipe TypeScript tanpa kompilasi file (`tsc --noEmit`).
 
 ---
