@@ -84,7 +84,7 @@ npm start
 ### 4. Tautkan Perangkat (Pairing Code & Menu Multi-Sesi)
 Saat `npm start` dijalankan, bot akan menampilkan **menu interaktif bernomor**:
 1. **Hubungkan perangkat WhatsApp baru**: Masukkan nama sesi (huruf kecil/angka/`-`/`_`) dan nomor WhatsApp bot untuk mendapatkan kode pairing 8 digit.
-2. **Sesi tersimpan**: Jalankan ulang atau hapus sesi yang sudah pernah ditautkan.
+2. **Sesi tersimpan**: Jalankan ulang sesi (`<nomor>`), hentikan sesi aktif tanpa menghapus data (`x<nomor>`), atau hapus sesi secara permanen (`h<nomor>`).
 3. **Keluar**: Hentikan semua sesi dengan rapi.
 
 ---

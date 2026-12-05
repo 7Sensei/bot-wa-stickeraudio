@@ -284,11 +284,39 @@ export class CliMenuView {
           `  ${idx + 1}. ${s.name} | ${maskPhone(s.phone)} | Terakhir: ${formatTime(s.lastConnectedAt)} | Status: ${formatStatusLabel(s.status)}`
         );
       });
-      console.log('\nKetik nomor (1-' + items.length + ') untuk login, "h<nomor>" untuk hapus, atau "b" untuk kembali.');
+      console.log(
+        `\nKetik nomor (1-${items.length}) untuk login, "x<nomor>" untuk hentikan, "h<nomor>" untuk hapus, atau "b" untuk kembali.`
+      );
 
       const ans = (await this.rl.question('Pilihan: ')).trim().toLowerCase();
       if (ans === 'b') {
         return;
+      }
+
+      // Hentikan sesi aktif tanpa menghapus data: x<nomor>
+      if (ans.startsWith('x')) {
+        const idx = Number(ans.slice(1)) - 1;
+        const target = items[idx];
+        if (!target) {
+          console.log('⚠️  Nomor sesi tidak ditemukan.');
+          continue;
+        }
+        if (!sessionManagerVM.isActive(target.id)) {
+          console.log(`ℹ️  Sesi "${target.name}" sedang tidak aktif.`);
+          continue;
+        }
+        const confirm = (
+          await this.rl.question(`Yakin hentikan sesi "${target.name}"? (y/N): `)
+        )
+          .trim()
+          .toLowerCase();
+        if (confirm === 'y') {
+          await sessionManagerVM.stop(target.id);
+          console.log(`⏹️  Sesi "${target.name}" dihentikan (data sesi tetap tersimpan).`);
+        } else {
+          console.log('Penghentian dibatalkan.');
+        }
+        continue;
       }
 
       // Hapus sesi: h<nomor>

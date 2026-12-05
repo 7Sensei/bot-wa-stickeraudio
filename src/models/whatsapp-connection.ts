@@ -71,6 +71,7 @@ export function createWhatsAppConnection(
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let pairingTimer: ReturnType<typeof setTimeout> | null = null;
   let stopped = false;
+  let recentCloseTimestamps: number[] = [];
 
   const clearTimers = () => {
     if (reconnectTimer) {
@@ -145,32 +146,59 @@ export function createWhatsAppConnection(
       if (connection === 'close') {
         clearTimers();
         const statusCode = (lastDisconnect?.error as any)?.output?.statusCode;
-        const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
 
-        log.warn({ statusCode, shouldReconnect }, 'Koneksi WhatsApp tertutup');
+        if (statusCode === DisconnectReason.connectionReplaced) {
+          log.warn({ statusCode }, 'Sesi digantikan oleh perangkat atau proses lain dengan nomor yang sama');
+          onStatusChange('error', {
+            error: 'Sesi digantikan: nomor ini sedang terhubung di perangkat/proses lain',
+          });
+          runtime?.dispose();
+          runtime = null;
+          return;
+        }
 
-        if (shouldReconnect) {
-          onStatusChange('connecting');
-          if (statusCode === 405) {
-            log.warn(
-              'Error 405: Koneksi ditolak server WhatsApp (sesi/versi WA Web kedaluwarsa).'
-            );
-          }
-          const delayMs = statusCode === 405 ? 10000 : 3000;
-          log.info(`Menyambung ulang ke WhatsApp dalam ${delayMs / 1000} detik...`);
-          reconnectTimer = setTimeout(() => {
-            connect().catch((err) => {
-              log.error({ err }, 'Gagal menyambung ulang sesi WhatsApp');
-              onStatusChange('error', { error: 'Gagal menyambung ulang sesi' });
-            });
-          }, delayMs);
-        } else {
+        if (statusCode === DisconnectReason.loggedOut) {
           log.error('Perangkat telah Keluar (Logged Out).');
           onStatusChange('logged-out');
           runtime?.dispose();
           runtime = null;
+          return;
         }
+
+        const now = Date.now();
+        recentCloseTimestamps = recentCloseTimestamps.filter((t) => now - t <= 60_000);
+        recentCloseTimestamps.push(now);
+
+        if (recentCloseTimestamps.length > 5) {
+          log.error(
+            { statusCode, failures: recentCloseTimestamps.length },
+            'Koneksi gagal berulang kali (>5 kali dalam 60 detik), menghentikan reconnect otomatis'
+          );
+          onStatusChange('error', {
+            error: 'Koneksi gagal berulang kali (>5 kali dalam 60 detik)',
+          });
+          runtime?.dispose();
+          runtime = null;
+          return;
+        }
+
+        log.warn({ statusCode, shouldReconnect: true }, 'Koneksi WhatsApp tertutup');
+        onStatusChange('connecting');
+        if (statusCode === 405) {
+          log.warn(
+            'Error 405: Koneksi ditolak server WhatsApp (sesi/versi WA Web kedaluwarsa).'
+          );
+        }
+        const delayMs = statusCode === 405 ? 10000 : 3000;
+        log.info(`Menyambung ulang ke WhatsApp dalam ${delayMs / 1000} detik...`);
+        reconnectTimer = setTimeout(() => {
+          connect().catch((err) => {
+            log.error({ err }, 'Gagal menyambung ulang sesi WhatsApp');
+            onStatusChange('error', { error: 'Gagal menyambung ulang sesi' });
+          });
+        }, delayMs);
       } else if (connection === 'open') {
+        recentCloseTimestamps = [];
         const now = Date.now();
         onStatusChange('connected', { lastConnectedAt: now });
         log.info('✅ SESI WHATSAPP BERHASIL TERHUBUNG!');
