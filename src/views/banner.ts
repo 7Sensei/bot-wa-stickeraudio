@@ -8,74 +8,33 @@ const DIM = '\x1b[2m';
 const trimEdges = (s: string): string => s.replace(/^\n|\n$/g, '');
 
 const LOGO: string[] = trimEdges(String.raw`
-                                  =*
-                                  ***
-                                =MMM+
-                             ****=====MMMM+
-                                  MMM+
-          *+        **MMMMMMMM*=-  =MM=+
-          **i     *MMMMMMMMMMMMMMMMMMMM***
-          *=i  *MMM====+     ===========MMMMMMMM+
-         i*= *MMM==+                      =====MMMM+
-        iMMMMMM=       @@@@*                      ===MMM+   *
-       =MMMMMMM=      @@@@@@@%       *###%*        =MMH+  i*i
-       *MMMMMMM=      @@####@@i     @######%       =MMMi  i*i
-        MMMM  MM=     @@###@@      i@#######i      =MMH  i*i
-        iMMHH HHHi     %%%%         @#####%@       iMMHMHHi
-        MHHH HHHi                    :%%%%:        iHHHMHH+
-         *H=  MMH*                                 iMMMMMMMi
-              MMMM+                                iMM==MMMM
-              MMMMMH+                             =MMM  iMMM*
-               MMMMMMM=====                       =MMMM  iHH*
-                *MMMMMMMMMMMM========            =*MMMMi ***
-                  **MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM*
-                    +*MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM*+
-                      ===MMMMMMMMMMMMMMMMMMMMMMMM***
-                                   =============++
+###                      ###     /####    ##  ##   ####   ######
+ #####*                  %%%%%=   ##      ##  ##  ##  ##    ##  
+ ####%%%*              %%%%%%%=   ##      ##  ##  ##  ##    ##  
+  *********           %%%%%%%%_   ##      ######  ######    ##  
+##############################=   ##      ##  ##  ##  ##    ##  
+###@@@@@@@@@@@@@@@@@@@@@@@@@##    ##      ##  ##  ##  ##    ##  
+### . * . . . . . . . . = ##¯      \####  ##  ##  ##  ##    ##  
+###   . . . . . . . . : : #@@#                                  
+#@@ . : [###] . [###] : : #@@#    #### #   # #### ###  #   # ##### #  # ### #   #  ###
+##@ . : [###] . [###] : : #@@#    #    #   # #    #  #  # #    #   #  #  #  ##  # #   
+##@ . : . . . . . . . : : #@@#    #    #   # #    #  #   #     #   #  #  #  # # # #   
+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@#    ###   # #  ###  ###    #     #   ####  #  # # # # ##
+##############################    #     # #  #    #  #   #     #   #  #  #  #  ## #  #
+  ==========================      #      #   #    #  #   #     #   #  #  #  #   # #  #
+#==============================#  ####   #   #### #  #   #     #   #  # ### #   #  ###
+#==============================#
 `).split('\n');
-
-// Nama "VibeWithEverything": versi bertumpuk (di samping logo) dan satu baris (di bawah logo).
-const NAME_STACKED: string[] = [
-  '╦  ╦┬┌┐ ┌─┐',
-  '╚╗╔╝│├┴┐├┤',
-  ' ╚╝ ┴└─┘└─┘',
-  '',
-  '╦ ╦┬┌┬┐┬ ┬',
-  '║║║│ │ ├─┤',
-  '╚╩╝┴ ┴ ┴ ┴',
-  '',
-  '╔═╗┬  ┬┌─┐┬─┐┬ ┬┌┬┐┬ ┬┬┌┐┌┌─┐',
-  '║╣ └┐┌┘├┤ ├┬┘└┬┘ │ ├─┤│││││ ┬',
-  '╚═╝ └┘ └─┘┴└─ ┴  ┴ ┴ ┴┴┘└┘└─┘',
-];
-
-const NAME_LINE: string[] = [
-  '╦  ╦┬┌┐ ┌─┐╦ ╦┬┌┬┐┬ ┬╔═╗┬  ┬┌─┐┬─┐┬ ┬┌┬┐┬ ┬┬┌┐┌┌─┐',
-  '╚╗╔╝│├┴┐├┤ ║║║│ │ ├─┤║╣ └┐┌┘├┤ ├┬┘└┬┘ │ ├─┤│││││ ┬',
-  ' ╚╝ ┴└─┘└─┘╚╩╝┴ ┴ ┴ ┴╚═╝ └┘ └─┘┴└─ ┴  ┴ ┴ ┴┴┘└┘└─┘',
-];
-
-// Versi dua baris (VibeWith / Everything) untuk layar sedang.
-const NAME_TWO: string[] = [
-  '╦  ╦┬┌┐ ┌─┐╦ ╦┬┌┬┐┬ ┬',
-  '╚╗╔╝│├┴┐├┤ ║║║│ │ ├─┤',
-  ' ╚╝ ┴└─┘└─┘╚╩╝┴ ┴ ┴ ┴',
-  '',
-  '╔═╗┬  ┬┌─┐┬─┐┬ ┬┌┬┐┬ ┬┬┌┐┌┌─┐',
-  '║╣ └┐┌┘├┤ ├┬┘└┬┘ │ ├─┤│││││ ┬',
-  '╚═╝ └┘ └─┘┴└─ ┴  ┴ ┴ ┴┴┘└┘└─┘',
-];
 
 const width = (lines: string[]): number => Math.max(...lines.map((l) => l.length));
 const LOGO_WIDTH = width(LOGO);
-const GAP = 3;
-const MIN_LOGO = 24; // lebar logo terkecil yang masih terbaca
-const MAX_STACKED_LOGO = 30; // batas lebar logo saat ditumpuk di atas nama (hemat tinggi di HP)
+const MIN_SCALED_WIDTH = 48; // lebar minimum agar logo + nama masih terbaca saat di-scale
 
 // Kepadatan tiap karakter logo (perkiraan). Dipakai untuk mengecilkan logo.
 const DENSITY: Record<string, number> = {
-  ' ': 0, '.': 0.1, '-': 0.2, ':': 0.2, '=': 0.35, '+': 0.4, '*': 0.45,
-  i: 0.5, '#': 0.7, H: 0.75, '%': 0.8, '@': 0.9, M: 1,
+  ' ': 0, '.': 0.1, '-': 0.2, '_': 0.2, '¯': 0.2, ':': 0.2,
+  '/': 0.3, '\\': 0.3, '=': 0.35, '+': 0.4, '*': 0.45,
+  '[': 0.5, ']': 0.5, i: 0.5, '#': 0.7, H: 0.75, '%': 0.8, '@': 0.9, M: 1,
 };
 const RAMP = Object.entries(DENSITY).sort((a, b) => a[1] - b[1]);
 
@@ -98,7 +57,7 @@ function scaleArt(lines: string[], targetWidth: number): string[] {
       let sum = 0, max = 0, n = 0;
       for (let y = y0; y < Math.min(y1, srcH); y++) {
         for (let x = x0; x < x1; x++) {
-          const d = DENSITY[lines[y][x] ?? ' '] ?? 0.5;
+          const d = DENSITY[lines[y]?.[x] ?? ' '] ?? 0.5;
           sum += d; max = Math.max(max, d); n++;
         }
       }
@@ -110,34 +69,11 @@ function scaleArt(lines: string[], targetWidth: number): string[] {
   return out;
 }
 
-// Tempel dua blok berdampingan; keduanya diratakan vertikal ke tengah.
-function sideBySide(left: string[], right: string[], gap: number): string[] {
-  const leftWidth = width(left);
-  const rows = Math.max(left.length, right.length);
-  const topL = Math.floor((rows - left.length) / 2);
-  const topR = Math.floor((rows - right.length) / 2);
-  return Array.from({ length: rows }, (_, i) =>
-    ((left[i - topL] ?? '').padEnd(leftWidth) + ' '.repeat(gap) + (right[i - topR] ?? '')).trimEnd(),
-  );
-}
-
-// Memilih tata letak dan ukuran sesuai lebar terminal: logo dikecilkan, bukan dibuang.
+// Memilih ukuran sesuai lebar terminal: logo+nama otomatis mengecil atau jadi teks biasa.
 function layout(cols: number): string[] {
-  const nameW = width(NAME_STACKED);
-
-  // 1. Logo di kiri, nama bertumpuk di kanan (logo dikecilkan agar muat).
-  const sideLogoW = Math.min(LOGO_WIDTH, cols - GAP - nameW);
-  if (sideLogoW >= MIN_LOGO) return sideBySide(scaleArt(LOGO, sideLogoW), NAME_STACKED, GAP);
-
-  // 2. Logo di atas, nama di bawah (ukuran nama menyesuaikan lebar).
-  const stackLogoW = Math.min(LOGO_WIDTH, MAX_STACKED_LOGO, cols);
-  if (stackLogoW >= MIN_LOGO) {
-    const name = cols >= width(NAME_LINE) ? NAME_LINE : cols >= width(NAME_TWO) ? NAME_TWO : ['VibeWithEverything'];
-    return [...scaleArt(LOGO, stackLogoW), '', ...name];
-  }
-
-  // 3. Terlalu sempit: teks biasa.
-  return ['VibeWithEverything'];
+  if (cols >= LOGO_WIDTH) return LOGO;
+  if (cols >= MIN_SCALED_WIDTH) return scaleArt(LOGO, cols);
+  return ['CHAT EVERYTHING'];
 }
 
 export function renderBanner(): string {
