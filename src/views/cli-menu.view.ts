@@ -4,6 +4,7 @@ import { config } from '../config/index.js';
 import { SESSION_ID_REGEX } from '../models/session.repository.js';
 import { sessionStore, type SessionStateItem, type SessionStatus } from '../stores/session.store.js';
 import { sessionManagerVM } from '../viewmodels/session-manager.vm.js';
+import { renderBanner } from './banner.js';
 
 /**
  * Menyamarkan sebagian digit nomor telepon agar aman ditampilkan di terminal
@@ -78,6 +79,7 @@ export class CliMenuView {
     });
 
     while (this.isRunning && this.rl) {
+      console.log(renderBanner());
       this.printActiveSummary();
       console.log('=== MENU UTAMA BOT WHATSAPP ===');
       console.log('  1. Hubungkan perangkat WhatsApp baru');
