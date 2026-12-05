@@ -1,11 +1,15 @@
 import { config } from '../config/index.js';
-import { stickerStore } from '../stores/sticker.store.js';
+import { stickerStore, type StickerStore } from '../stores/sticker.store.js';
 import { imageToSticker, videoToSticker, videoToSoundSticker } from '../models/sticker.service.js';
 import { mediaQueue } from '../utils/queue.js';
-import { logger } from '../utils/logger.js';
+import { logger as defaultLogger } from '../utils/logger.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
 
 export class StickerViewModel {
+  constructor(
+    private readonly store: StickerStore = stickerStore,
+    private readonly log = defaultLogger
+  ) {}
   /**
    * Menangani perintah .s atau .stiker
    * State dikunci per messageId sehingga banyak perintah dari chat/grup yang sama
@@ -16,8 +20,8 @@ export class StickerViewModel {
 
     // 1. Validasi keberadaan media
     if (!media) {
-      stickerStore.getState().setProcessing(chatId, senderId, messageId);
-      stickerStore.getState().setError(
+      this.store.getState().setProcessing(chatId, senderId, messageId);
+      this.store.getState().setError(
         messageId,
         '⚠️ Kirim gambar/video/GIF/WebM/WebP dengan caption *.s* atau balas (reply) media tersebut dengan *.s*!'
       );
@@ -30,8 +34,8 @@ export class StickerViewModel {
 
     // 2. Validasi tipe media
     if (!isImage && !isVideo) {
-      stickerStore.getState().setProcessing(chatId, senderId, messageId);
-      stickerStore.getState().setError(
+      this.store.getState().setProcessing(chatId, senderId, messageId);
+      this.store.getState().setError(
         messageId,
         '⚠️ Format media tidak didukung! Harap gunakan file gambar (JPG/PNG/WebP) atau video/GIF/WebM.'
       );
@@ -40,8 +44,8 @@ export class StickerViewModel {
 
     // 3. Validasi durasi video/GIF
     if (isVideo && media.seconds && media.seconds > config.maxStickerVideoDurationSec) {
-      stickerStore.getState().setProcessing(chatId, senderId, messageId);
-      stickerStore.getState().setError(
+      this.store.getState().setProcessing(chatId, senderId, messageId);
+      this.store.getState().setError(
         messageId,
         `⚠️ Durasi video terlalu panjang (${media.seconds} detik)! Maksimal ${config.maxStickerVideoDurationSec} detik untuk stiker bergerak.`
       );
@@ -51,8 +55,8 @@ export class StickerViewModel {
     // 4. Validasi ukuran file
     const maxAllowedMB = isVideo ? config.maxVideoSizeMB : config.maxImageSizeMB;
     if (media.fileLength && media.fileLength > maxAllowedMB * 1024 * 1024) {
-      stickerStore.getState().setProcessing(chatId, senderId, messageId);
-      stickerStore.getState().setError(
+      this.store.getState().setProcessing(chatId, senderId, messageId);
+      this.store.getState().setError(
         messageId,
         `⚠️ Ukuran file terlalu besar! Maksimal ukuran yang diizinkan adalah ${maxAllowedMB}MB.`
       );
@@ -74,12 +78,12 @@ export class StickerViewModel {
     }
 
     // 6. Update store ke status processing (kunci: messageId)
-    stickerStore.getState().setProcessing(chatId, senderId, messageId);
+    this.store.getState().setProcessing(chatId, senderId, messageId);
 
     // 7. Masukkan tugas ke antrean media tunggal (mencegah Termux OOM)
     mediaQueue.enqueue(async () => {
       try {
-        logger.info({ chatId, messageId, isVideo }, 'Mulai mendownload dan memproses stiker...');
+        this.log.info({ chatId, messageId, isVideo }, 'Mulai mendownload dan memproses stiker...');
         const mediaBuffer = await media.download();
 
         let resultBuffer: Buffer;
@@ -90,17 +94,17 @@ export class StickerViewModel {
         }
 
         // 8. Update store ke status done (kunci: messageId)
-        stickerStore.getState().setDone(messageId, resultBuffer);
-        logger.info({ chatId, messageId }, 'Berhasil membuat stiker');
+        this.store.getState().setDone(messageId, resultBuffer);
+        this.log.info({ chatId, messageId }, 'Berhasil membuat stiker');
       } catch (error: any) {
-        logger.error({ err: error, chatId, messageId }, 'Gagal memproses stiker');
+        this.log.error({ err: error, chatId, messageId }, 'Gagal memproses stiker');
 
         let friendlyMsg = '❌ Terjadi kesalahan saat membuat stiker. Pastikan format media valid dan coba lagi.';
         if (error?.message?.includes('melebihi batas 1MB')) {
           friendlyMsg = '⚠️ Ukuran stiker animasi melebihi batas 1MB WhatsApp. Silakan gunakan video dengan durasi lebih singkat.';
         }
 
-        stickerStore.getState().setError(messageId, friendlyMsg);
+        this.store.getState().setError(messageId, friendlyMsg);
       }
     });
   }
@@ -115,8 +119,8 @@ export class StickerViewModel {
 
     // 1. Validasi keberadaan media
     if (!media) {
-      stickerStore.getState().setProcessing(chatId, senderId, messageId);
-      stickerStore.getState().setError(
+      this.store.getState().setProcessing(chatId, senderId, messageId);
+      this.store.getState().setError(
         messageId,
         '⚠️ Kirim video/GIF/WebM dengan caption *.som* atau balas (reply) video tersebut dengan *.som*!'
       );
@@ -128,8 +132,8 @@ export class StickerViewModel {
 
     // 2. Validasi tipe media (hanya video, WebM, atau GIF, bukan gambar diam)
     if (!isVideo) {
-      stickerStore.getState().setProcessing(chatId, senderId, messageId);
-      stickerStore.getState().setError(
+      this.store.getState().setProcessing(chatId, senderId, messageId);
+      this.store.getState().setError(
         messageId,
         '⚠️ Fitur stiker bersuara hanya mendukung video, WebM, atau GIF bersuara, bukan gambar diam.'
       );
@@ -138,8 +142,8 @@ export class StickerViewModel {
 
     // 3. Validasi durasi video/GIF
     if (media.seconds && media.seconds > config.maxStickerVideoDurationSec) {
-      stickerStore.getState().setProcessing(chatId, senderId, messageId);
-      stickerStore.getState().setError(
+      this.store.getState().setProcessing(chatId, senderId, messageId);
+      this.store.getState().setError(
         messageId,
         `⚠️ Durasi video terlalu panjang (${media.seconds} detik)! Maksimal ${config.maxStickerVideoDurationSec} detik untuk stiker bersuara.`
       );
@@ -148,8 +152,8 @@ export class StickerViewModel {
 
     // 4. Validasi ukuran file
     if (media.fileLength && media.fileLength > config.maxVideoSizeMB * 1024 * 1024) {
-      stickerStore.getState().setProcessing(chatId, senderId, messageId);
-      stickerStore.getState().setError(
+      this.store.getState().setProcessing(chatId, senderId, messageId);
+      this.store.getState().setError(
         messageId,
         `⚠️ Ukuran file terlalu besar! Maksimal ukuran yang diizinkan adalah ${config.maxVideoSizeMB}MB.`
       );
@@ -171,50 +175,50 @@ export class StickerViewModel {
     }
 
     // 6. Update store ke status processing (kunci: messageId)
-    stickerStore.getState().setProcessing(chatId, senderId, messageId);
+    this.store.getState().setProcessing(chatId, senderId, messageId);
 
     // 7. Masukkan tugas ke antrean media tunggal
     mediaQueue.enqueue(async () => {
       try {
-        logger.info({ chatId, messageId }, 'Mulai mendownload dan memproses stiker bersuara...');
+        this.log.info({ chatId, messageId }, 'Mulai mendownload dan memproses stiker bersuara...');
         const mediaBuffer = await media.download();
 
         try {
           const soundResult = await videoToSoundSticker(mediaBuffer, { packName, authorName });
 
           if (soundResult.hasAudio && soundResult.audio) {
-            stickerStore.getState().setDone(messageId, soundResult.sticker, {
+            this.store.getState().setDone(messageId, soundResult.sticker, {
               audio: soundResult.audio,
               durationMs: soundResult.durationMs,
             });
-            logger.info({ chatId, messageId }, 'Berhasil membuat stiker bersuara');
+            this.log.info({ chatId, messageId }, 'Berhasil membuat stiker bersuara');
           } else {
             // Video tidak punya stream audio atau audio senyap -> fallback ke stiker biasa
-            stickerStore.getState().setDone(messageId, soundResult.sticker, {
+            this.store.getState().setDone(messageId, soundResult.sticker, {
               audio: null,
               durationMs: soundResult.durationMs,
               notice: 'ℹ️ Video tidak memiliki suara atau suara terlalu senyap, dikirim sebagai stiker biasa.',
             });
-            logger.info({ chatId, messageId }, 'Stiker dibuat tanpa audio (suara senyap/tidak ada)');
+            this.log.info({ chatId, messageId }, 'Stiker dibuat tanpa audio (suara senyap/tidak ada)');
           }
         } catch (soundError) {
-          logger.warn({ soundError, chatId, messageId }, 'Gagal membuat stiker bersuara, mencoba fallback ke stiker animasi biasa');
+          this.log.warn({ soundError, chatId, messageId }, 'Gagal membuat stiker bersuara, mencoba fallback ke stiker animasi biasa');
           const fallbackSticker = await videoToSticker(mediaBuffer, { packName, authorName });
-          stickerStore.getState().setDone(messageId, fallbackSticker, {
+          this.store.getState().setDone(messageId, fallbackSticker, {
             audio: null,
             durationMs: 0,
             notice: 'ℹ️ Gagal membuat stiker bersuara, dikirim sebagai stiker animasi biasa.',
           });
         }
       } catch (error: any) {
-        logger.error({ err: error, chatId, messageId }, 'Gagal memproses stiker bersuara');
+        this.log.error({ err: error, chatId, messageId }, 'Gagal memproses stiker bersuara');
 
         let friendlyMsg = '❌ Terjadi kesalahan saat membuat stiker bersuara. Pastikan format media valid dan coba lagi.';
         if (error?.message?.includes('500 KB') || error?.message?.includes('1MB')) {
           friendlyMsg = '⚠️ Ukuran stiker melebihi batas WhatsApp. Silakan gunakan video dengan durasi lebih singkat.';
         }
 
-        stickerStore.getState().setError(messageId, friendlyMsg);
+        this.store.getState().setError(messageId, friendlyMsg);
       }
     });
   }

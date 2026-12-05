@@ -1,7 +1,7 @@
 import { config } from '../config/index.js';
-import { stickerViewModel } from './sticker.vm.js';
-import { audioViewModel } from './audio.vm.js';
-import { logger } from '../utils/logger.js';
+import { stickerViewModel, StickerViewModel } from './sticker.vm.js';
+import { audioViewModel, AudioViewModel } from './audio.vm.js';
+import { logger as defaultLogger } from '../utils/logger.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
 
 export interface RouteResult {
@@ -11,6 +11,11 @@ export interface RouteResult {
 }
 
 export class CommandRouter {
+  constructor(
+    private readonly stickerVM: StickerViewModel = stickerViewModel,
+    private readonly audioVM: AudioViewModel = audioViewModel,
+    private readonly log = defaultLogger
+  ) {}
   /**
    * Menghasilkan teks bantuan menu perintah dalam bahasa Indonesia
    */
@@ -65,31 +70,31 @@ export class CommandRouter {
     context.command = command;
     context.args = args;
 
-    logger.info({ command, chatId: context.chatId }, 'Perintah diterima');
+    this.log.info({ command, chatId: context.chatId }, 'Perintah diterima');
 
     try {
       switch (command) {
         case 's':
         case 'stiker':
         case 'sticker':
-          await stickerViewModel.handleSticker(context);
+          await this.stickerVM.handleSticker(context);
           return { handled: true };
 
         case 'som':
         case 'ss':
         case 'soundsticker':
-          await stickerViewModel.handleSoundSticker(context);
+          await this.stickerVM.handleSoundSticker(context);
           return { handled: true };
 
         case 'audio':
         case 'mp3':
-          await audioViewModel.handleAudio(context, false);
+          await this.audioVM.handleAudio(context, false);
           return { handled: true };
 
         case 'vn':
         case 'voicenote':
         case 'ptt':
-          await audioViewModel.handleAudio(context, true);
+          await this.audioVM.handleAudio(context, true);
           return { handled: true };
 
         case 'menu':
@@ -112,7 +117,7 @@ export class CommandRouter {
           return { handled: false };
       }
     } catch (error) {
-      logger.error({ err: error, command }, 'Error saat mengeksekusi routing perintah');
+      this.log.error({ err: error, command }, 'Error saat mengeksekusi routing perintah');
       return { handled: false };
     }
   }

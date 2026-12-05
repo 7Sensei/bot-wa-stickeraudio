@@ -29,83 +29,88 @@ export interface AudioStoreState {
   getJobState: (messageId: string) => AudioJobState | undefined;
 }
 
-export const audioStore = createStore<AudioStoreState>((set, get) => ({
-  jobs: {},
-  lastUpdatedMessageId: null,
+export function createAudioStore() {
+  return createStore<AudioStoreState>((set, get) => ({
+    jobs: {},
+    lastUpdatedMessageId: null,
 
-  setProcessing: (chatId: string, senderId: string, messageId: string, isVoiceNote: boolean) => {
-    set((state) => ({
-      jobs: {
-        ...state.jobs,
-        [messageId]: {
-          status: 'processing',
-          chatId,
-          senderId,
-          messageId,
-          isVoiceNote,
-          result: null,
-          error: null,
-          updatedAt: Date.now(),
-        },
-      },
-      lastUpdatedMessageId: messageId,
-    }));
-  },
-
-  setDone: (messageId: string, result: Buffer) => {
-    set((state) => {
-      const existing = state.jobs[messageId];
-      if (!existing) return state;
-
-      return {
+    setProcessing: (chatId: string, senderId: string, messageId: string, isVoiceNote: boolean) => {
+      set((state) => ({
         jobs: {
           ...state.jobs,
           [messageId]: {
-            ...existing,
-            status: 'done',
-            result,
+            status: 'processing',
+            chatId,
+            senderId,
+            messageId,
+            isVoiceNote,
+            result: null,
             error: null,
             updatedAt: Date.now(),
           },
         },
         lastUpdatedMessageId: messageId,
-      };
-    });
-  },
+      }));
+    },
 
-  setError: (messageId: string, error: string) => {
-    set((state) => {
-      const existing = state.jobs[messageId];
-      if (!existing) return state;
+    setDone: (messageId: string, result: Buffer) => {
+      set((state) => {
+        const existing = state.jobs[messageId];
+        if (!existing) return state;
 
-      return {
-        jobs: {
-          ...state.jobs,
-          [messageId]: {
-            ...existing,
-            status: 'error',
-            result: null,
-            error,
-            updatedAt: Date.now(),
+        return {
+          jobs: {
+            ...state.jobs,
+            [messageId]: {
+              ...existing,
+              status: 'done',
+              result,
+              error: null,
+              updatedAt: Date.now(),
+            },
           },
-        },
-        lastUpdatedMessageId: messageId,
-      };
-    });
-  },
+          lastUpdatedMessageId: messageId,
+        };
+      });
+    },
 
-  reset: (messageId: string) => {
-    set((state) => {
-      const newJobs = { ...state.jobs };
-      delete newJobs[messageId];
-      return {
-        jobs: newJobs,
-        lastUpdatedMessageId: messageId,
-      };
-    });
-  },
+    setError: (messageId: string, error: string) => {
+      set((state) => {
+        const existing = state.jobs[messageId];
+        if (!existing) return state;
 
-  getJobState: (messageId: string) => {
-    return get().jobs[messageId];
-  },
-}));
+        return {
+          jobs: {
+            ...state.jobs,
+            [messageId]: {
+              ...existing,
+              status: 'error',
+              result: null,
+              error,
+              updatedAt: Date.now(),
+            },
+          },
+          lastUpdatedMessageId: messageId,
+        };
+      });
+    },
+
+    reset: (messageId: string) => {
+      set((state) => {
+        const newJobs = { ...state.jobs };
+        delete newJobs[messageId];
+        return {
+          jobs: newJobs,
+          lastUpdatedMessageId: messageId,
+        };
+      });
+    },
+
+    getJobState: (messageId: string) => {
+      return get().jobs[messageId];
+    },
+  }));
+}
+
+export type AudioStore = ReturnType<typeof createAudioStore>;
+export const audioStore = createAudioStore();

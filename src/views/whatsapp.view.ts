@@ -1,15 +1,22 @@
 import type makeWASocket from '@whiskeysockets/baileys';
 import type { WAMessage } from '@whiskeysockets/baileys';
-import { stickerStore } from '../stores/sticker.store.js';
-import { audioStore } from '../stores/audio.store.js';
+import { stickerStore, type StickerStore } from '../stores/sticker.store.js';
+import { audioStore, type AudioStore } from '../stores/audio.store.js';
 import { sendSoundSticker } from '../models/sound-sticker.service.js';
-import { logger } from '../utils/logger.js';
+import { logger as defaultLogger } from '../utils/logger.js';
 
 export type WASocket = ReturnType<typeof makeWASocket>;
 
 export class WhatsAppView {
   private sock: WASocket | null = null;
   private isSubscribed = false;
+  private unsubscribes: (() => void)[] = [];
+
+  constructor(
+    private readonly stStore: StickerStore = stickerStore,
+    private readonly auStore: AudioStore = audioStore,
+    private readonly log = defaultLogger
+  ) {}
 
   /**
    * Cache pesan asli WhatsApp untuk dikutip (quoted).
@@ -77,7 +84,7 @@ export class WhatsAppView {
       await this.sock.sendMessage(chatId, content, quoted ? { quoted } : undefined);
     } catch (err) {
       if (quoted) {
-        logger.warn(
+        this.log.warn(
           { err, chatId, messageId },
           'Gagal mengirim pesan dengan quoted, mencoba ulang tanpa quoted'
         );
@@ -95,7 +102,7 @@ export class WhatsAppView {
    */
   private subscribeToStores(): void {
     // 1. Subscribe ke Store Stiker
-    stickerStore.subscribe(async (state, prevState) => {
+    const unsubSticker = this.stStore.subscribe(async (state, prevState) => {
       const messageId = state.lastUpdatedMessageId;
       if (!messageId || !this.sock) return;
 
@@ -129,7 +136,7 @@ export class WhatsAppView {
                 });
               } catch (quotedErr) {
                 if (quoted) {
-                  logger.warn(
+                  this.log.warn(
                     { err: quotedErr, chatId, messageId },
                     'Gagal mengirim stiker bersuara dengan quoted, mencoba tanpa quoted'
                   );
@@ -144,7 +151,7 @@ export class WhatsAppView {
                 }
               }
             } catch (soundError) {
-              logger.error(
+              this.log.error(
                 { err: soundError, chatId, messageId },
                 'Gagal mengirim stiker bersuara, fallback ke stiker biasa'
               );
@@ -179,10 +186,10 @@ export class WhatsAppView {
 
           await this.sendReaction(chatId, messageId, '✅');
         } catch (error) {
-          logger.error({ err: error, chatId, messageId }, 'Gagal mengirim stiker ke WhatsApp');
+          this.log.error({ err: error, chatId, messageId }, 'Gagal mengirim stiker ke WhatsApp');
         } finally {
           this.forgetMessage(chatId, messageId);
-          stickerStore.getState().reset(messageId);
+          this.stStore.getState().reset(messageId);
         }
       }
 
@@ -196,16 +203,16 @@ export class WhatsAppView {
           );
           await this.sendReaction(chatId, messageId, '❌');
         } catch (error) {
-          logger.error({ err: error, chatId, messageId }, 'Gagal mengirim pesan error stiker');
+          this.log.error({ err: error, chatId, messageId }, 'Gagal mengirim pesan error stiker');
         } finally {
           this.forgetMessage(chatId, messageId);
-          stickerStore.getState().reset(messageId);
+          this.stStore.getState().reset(messageId);
         }
       }
     });
 
     // 2. Subscribe ke Store Audio
-    audioStore.subscribe(async (state, prevState) => {
+    const unsubAudio = this.auStore.subscribe(async (state, prevState) => {
       const messageId = state.lastUpdatedMessageId;
       if (!messageId || !this.sock) return;
 
@@ -248,10 +255,10 @@ export class WhatsAppView {
           }
           await this.sendReaction(chatId, messageId, '✅');
         } catch (error) {
-          logger.error({ err: error, chatId, messageId }, 'Gagal mengirim audio ke WhatsApp');
+          this.log.error({ err: error, chatId, messageId }, 'Gagal mengirim audio ke WhatsApp');
         } finally {
           this.forgetMessage(chatId, messageId);
-          audioStore.getState().reset(messageId);
+          this.auStore.getState().reset(messageId);
         }
       }
 
@@ -265,13 +272,28 @@ export class WhatsAppView {
           );
           await this.sendReaction(chatId, messageId, '❌');
         } catch (error) {
-          logger.error({ err: error, chatId, messageId }, 'Gagal mengirim pesan error audio');
+          this.log.error({ err: error, chatId, messageId }, 'Gagal mengirim pesan error audio');
         } finally {
           this.forgetMessage(chatId, messageId);
-          audioStore.getState().reset(messageId);
+          this.auStore.getState().reset(messageId);
         }
       }
     });
+
+    this.unsubscribes.push(unsubSticker, unsubAudio);
+  }
+
+  /**
+   * Melepas langganan store dan membersihkan cache saat sesi dihentikan
+   */
+  dispose(): void {
+    for (const unsub of this.unsubscribes) {
+      unsub();
+    }
+    this.unsubscribes = [];
+    this.isSubscribed = false;
+    this.sock = null;
+    this.messageCache.clear();
   }
 
   /**
@@ -290,7 +312,7 @@ export class WhatsAppView {
         },
       });
     } catch (error) {
-      logger.warn({ err: error, chatId, messageId, emoji }, 'Gagal mengirim reaksi WhatsApp');
+      this.log.warn({ err: error, chatId, messageId, emoji }, 'Gagal mengirim reaksi WhatsApp');
     }
   }
 
@@ -302,7 +324,7 @@ export class WhatsAppView {
     try {
       await this.sendMessageWithQuotedFallback(chatId, { text: menuText }, messageId);
     } catch (error) {
-      logger.error({ err: error, chatId }, 'Gagal mengirim menu bantuan');
+      this.log.error({ err: error, chatId }, 'Gagal mengirim menu bantuan');
     }
   }
 }

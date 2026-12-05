@@ -35,95 +35,100 @@ export interface StickerStoreState {
   getJobState: (messageId: string) => StickerJobState | undefined;
 }
 
-export const stickerStore = createStore<StickerStoreState>((set, get) => ({
-  jobs: {},
-  lastUpdatedMessageId: null,
+export function createStickerStore() {
+  return createStore<StickerStoreState>((set, get) => ({
+    jobs: {},
+    lastUpdatedMessageId: null,
 
-  setProcessing: (chatId: string, senderId: string, messageId: string) => {
-    set((state) => ({
-      jobs: {
-        ...state.jobs,
-        [messageId]: {
-          status: 'processing',
-          chatId,
-          senderId,
-          messageId,
-          result: null,
-          audio: null,
-          durationMs: 0,
-          notice: null,
-          error: null,
-          updatedAt: Date.now(),
-        },
-      },
-      lastUpdatedMessageId: messageId,
-    }));
-  },
-
-  setDone: (
-    messageId: string,
-    result: Buffer,
-    extra?: { audio?: Buffer | null; durationMs?: number; notice?: string | null }
-  ) => {
-    set((state) => {
-      const existing = state.jobs[messageId];
-      if (!existing) return state;
-
-      return {
+    setProcessing: (chatId: string, senderId: string, messageId: string) => {
+      set((state) => ({
         jobs: {
           ...state.jobs,
           [messageId]: {
-            ...existing,
-            status: 'done',
-            result,
-            audio: extra?.audio ?? null,
-            durationMs: extra?.durationMs ?? 0,
-            notice: extra?.notice ?? null,
+            status: 'processing',
+            chatId,
+            senderId,
+            messageId,
+            result: null,
+            audio: null,
+            durationMs: 0,
+            notice: null,
             error: null,
             updatedAt: Date.now(),
           },
         },
         lastUpdatedMessageId: messageId,
-      };
-    });
-  },
+      }));
+    },
 
-  setError: (messageId: string, error: string) => {
-    set((state) => {
-      const existing = state.jobs[messageId];
-      if (!existing) return state;
+    setDone: (
+      messageId: string,
+      result: Buffer,
+      extra?: { audio?: Buffer | null; durationMs?: number; notice?: string | null }
+    ) => {
+      set((state) => {
+        const existing = state.jobs[messageId];
+        if (!existing) return state;
 
-      return {
-        jobs: {
-          ...state.jobs,
-          [messageId]: {
-            ...existing,
-            status: 'error',
-            result: null,
-            audio: null,
-            durationMs: 0,
-            notice: null,
-            error,
-            updatedAt: Date.now(),
+        return {
+          jobs: {
+            ...state.jobs,
+            [messageId]: {
+              ...existing,
+              status: 'done',
+              result,
+              audio: extra?.audio ?? null,
+              durationMs: extra?.durationMs ?? 0,
+              notice: extra?.notice ?? null,
+              error: null,
+              updatedAt: Date.now(),
+            },
           },
-        },
-        lastUpdatedMessageId: messageId,
-      };
-    });
-  },
+          lastUpdatedMessageId: messageId,
+        };
+      });
+    },
 
-  reset: (messageId: string) => {
-    set((state) => {
-      const newJobs = { ...state.jobs };
-      delete newJobs[messageId];
-      return {
-        jobs: newJobs,
-        lastUpdatedMessageId: messageId,
-      };
-    });
-  },
+    setError: (messageId: string, error: string) => {
+      set((state) => {
+        const existing = state.jobs[messageId];
+        if (!existing) return state;
 
-  getJobState: (messageId: string) => {
-    return get().jobs[messageId];
-  },
-}));
+        return {
+          jobs: {
+            ...state.jobs,
+            [messageId]: {
+              ...existing,
+              status: 'error',
+              result: null,
+              audio: null,
+              durationMs: 0,
+              notice: null,
+              error,
+              updatedAt: Date.now(),
+            },
+          },
+          lastUpdatedMessageId: messageId,
+        };
+      });
+    },
+
+    reset: (messageId: string) => {
+      set((state) => {
+        const newJobs = { ...state.jobs };
+        delete newJobs[messageId];
+        return {
+          jobs: newJobs,
+          lastUpdatedMessageId: messageId,
+        };
+      });
+    },
+
+    getJobState: (messageId: string) => {
+      return get().jobs[messageId];
+    },
+  }));
+}
+
+export type StickerStore = ReturnType<typeof createStickerStore>;
+export const stickerStore = createStickerStore();

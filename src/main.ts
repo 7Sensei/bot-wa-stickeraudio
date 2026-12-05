@@ -1,218 +1,111 @@
-import makeWASocket, {
-  useMultiFileAuthState,
-  DisconnectReason,
-  fetchLatestWaWebVersion,
-  fetchLatestBaileysVersion,
-} from '@whiskeysockets/baileys';
-import readline from 'readline';
-import pino from 'pino';
-import { config } from './config/index.js';
 import { logger } from './utils/logger.js';
 import { ensureTempDir, cleanupTempDir } from './utils/temp-file.js';
 import { ensureFfmpegInstallation } from './utils/ffmpeg-check.js';
-import { extractMessageText, extractMediaInfo, type ParsedCommand } from './utils/message-extractor.js';
-import { commandRouter } from './viewmodels/router.js';
-import { whatsAppView } from './views/whatsapp.view.js';
+import { sessionStore } from './stores/session.store.js';
+import { sessionManagerVM } from './viewmodels/session-manager.vm.js';
+import { CliMenuView } from './views/cli-menu.view.js';
 
-/**
- * Fungsi pembantu untuk meminta input nomor telepon jika belum diset di .env
- */
-async function promptPhoneNumber(): Promise<string> {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  return new Promise((resolve) => {
-    rl.question('Masukkan nomor WhatsApp bot (contoh: 6281234567890): ', (answer) => {
-      rl.close();
-      resolve(answer.replace(/[^0-9]/g, ''));
-    });
-  });
+interface CliArgs {
+  sessionId?: string;
+  all: boolean;
 }
 
-/**
- * Mengambil versi WhatsApp Web terbaru secara dinamis untuk mencegah error 405
- * (Connection Failure) akibat versi bawaan Baileys yang kedaluwarsa.
- */
-async function resolveWaVersion(): Promise<[number, number, number] | undefined> {
-  try {
-    const waWeb = await fetchLatestWaWebVersion({});
-    if (waWeb?.version) {
-      logger.info({ version: waWeb.version, source: 'wa-web' }, 'Menggunakan versi WhatsApp Web terbaru');
-      return waWeb.version;
+function parseCliArgs(argv: string[]): CliArgs {
+  let sessionId: string | undefined;
+  let all = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+    if (arg === '--all') {
+      all = true;
+    } else if (arg === '--session') {
+      sessionId = argv[i + 1];
+      i++;
+    } else if (arg.startsWith('--session=')) {
+      sessionId = arg.slice('--session='.length);
     }
-  } catch (err) {
-    logger.warn({ err }, 'Gagal mengambil versi WA Web langsung, mencoba fallback ke Baileys');
   }
 
-  try {
-    const baileysVer = await fetchLatestBaileysVersion();
-    if (baileysVer?.version) {
-      logger.info({ version: baileysVer.version, source: 'baileys' }, 'Menggunakan versi Baileys terbaru');
-      return baileysVer.version;
-    }
-  } catch (err) {
-    logger.warn({ err }, 'Gagal mengambil versi terbaru Baileys, memakai versi bawaan');
-  }
-
-  return undefined;
+  return { sessionId, all };
 }
 
-/**
- * Inisialisasi dan koneksi bot WhatsApp menggunakan Baileys
- */
-async function startBot(): Promise<void> {
-  logger.info('Memulai bot WhatsApp...');
-  // Periksa dependensi ffmpeg sebelum membuat koneksi socket
+async function bootstrap(): Promise<void> {
+  logger.info('Memulai Bot WhatsApp Multi-Sesi...');
+
+  // 1. Cek FFmpeg dan bersihkan folder temp/ HANYA SEKALI saat startup
   await ensureFfmpegInstallation();
   await ensureTempDir();
   await cleanupTempDir();
 
-  // 1. Muat sesi otentikasi multi-file dari folder auth/ dan versi WA Web terbaru
-  const { state, saveCreds } = await useMultiFileAuthState(config.authDir);
-  const version = await resolveWaVersion();
-
-  // 2. Buat socket WhatsApp Baileys
-  const sock = makeWASocket({
-    auth: state,
-    version,
-    logger: pino({ level: 'silent' }), // Log internal Baileys dibuat silent agar terminal Termux bersih
-    printQRInTerminal: false,          // Gunakan kode pairing, bukan QR code
-    browser: ['Ubuntu', 'Chrome', '20.0.04'],
-    syncFullHistory: false,            // Hemat RAM HP dengan tidak mendownload riwayat penuh
-    generateHighQualityLinkPreview: false,
-  });
-
-  // 3. Simpan kredensial setiap kali diperbarui
-  sock.ev.on('creds.update', saveCreds);
-
-  // 4. Hubungkan socket ke WhatsApp View
-  whatsAppView.bindSocket(sock);
-
-  // 5. Alur Login Pairing Code (jika belum terdaftar)
-  if (!sock.authState.creds.registered) {
-    let phoneNumber = config.botPhoneNumber;
-
-    if (!phoneNumber) {
-      logger.warn('Nomor bot belum diisi di BOT_PHONE_NUMBER pada file .env');
-      phoneNumber = await promptPhoneNumber();
-    }
-
-    if (!phoneNumber) {
-      logger.error('Nomor WhatsApp wajib diisi untuk pairing code! Bot berhenti.');
-      process.exit(1);
-    }
-
-    // Beri jeda 3 detik agar koneksi socket awal stabil sebelum meminta kode
-    setTimeout(async () => {
-      try {
-        const code = await sock.requestPairingCode(phoneNumber);
-        const formattedCode = code?.match(/.{1,4}/g)?.join('-') || code;
-
-        console.log('\n======================================================');
-        console.log('🔑 KODE PAIRING WHATSAPP ANDA:');
-        console.log(`\n       >>>  ${formattedCode}  <<<\n`);
-        console.log('Langkah Menautkan:');
-        console.log('1. Buka aplikasi WhatsApp di HP Anda');
-        console.log('2. Masuk ke Pengaturan > Perangkat Tertaut > Tautkan Perangkat');
-        console.log('3. Ketuk "Tautkan dengan nomor telepon saja" di bagian bawah');
-        console.log(`4. Masukkan kode di atas: ${code}`);
-        console.log('======================================================\n');
-      } catch (error) {
-        logger.error({ err: error }, 'Gagal meminta kode pairing dari WhatsApp');
-      }
-    }, 3000);
+  // 2. Migrasi sesi lama (jika ada) dan muat seluruh sesi tersimpan
+  try {
+    await sessionManagerVM.init();
+  } catch (err) {
+    logger.error({ err }, 'Gagal menginisialisasi penyimpanan sesi');
+    console.error(`❌ ${(err as Error).message}`);
+    process.exit(1);
   }
 
-  // 6. Penanganan Pembaruan Koneksi & Reconnect Otomatis
-  sock.ev.on('connection.update', async (update) => {
-    const { connection, lastDisconnect } = update;
+  let menuView: CliMenuView | null = null;
+  let isShuttingDown = false;
 
-    if (connection === 'close') {
-      const statusCode = (lastDisconnect?.error as any)?.output?.statusCode;
-      const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
+  const shutdown = async () => {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+    logger.info('Menutup semua sesi WhatsApp dengan rapi...');
+    menuView?.close();
+    await sessionManagerVM.stopAll();
+    process.exit(0);
+  };
 
-      logger.warn({ statusCode, shouldReconnect }, 'Koneksi WhatsApp tertutup');
-
-      if (shouldReconnect) {
-        if (statusCode === 405) {
-          logger.warn(
-            'Error 405: Koneksi ditolak server WhatsApp (sesi/versi WA Web kedaluwarsa). Jika terus berulang, hentikan bot lalu hapus folder auth/ dan tautkan ulang.'
-          );
-        }
-        const delayMs = statusCode === 405 ? 10000 : 3000;
-        logger.info(`Menyambung ulang ke WhatsApp dalam ${delayMs / 1000} detik...`);
-        setTimeout(() => startBot(), delayMs);
-      } else {
-        logger.error(
-          'Perangkat telah Keluar (Logged Out). Hapus isi folder auth/ jika ingin menautkan nomor baru.'
-        );
-      }
-    } else if (connection === 'open') {
-      logger.info('======================================================');
-      logger.info('✅ BOT WHATSAPP BERHASIL TERHUBUNG!');
-      logger.info(`Prefix perintah : ${config.prefix}`);
-      logger.info(`Ketik ${config.prefix}menu di WhatsApp untuk melihat daftar fitur.`);
-      logger.info('======================================================');
-    }
+  process.on('SIGINT', () => {
+    void shutdown();
+  });
+  process.on('SIGTERM', () => {
+    void shutdown();
   });
 
-  // 7. Penanganan Pesan Masuk (Forward ke router viewmodels)
-  sock.ev.on('messages.upsert', async ({ messages, type }) => {
-    if (type !== 'notify') return;
+  const args = parseCliArgs(process.argv.slice(2));
+  const savedSessions = Object.values(sessionStore.getState().sessions);
 
-    for (const msg of messages) {
-      // Abaikan pesan kosong atau pesan yang dikirim oleh bot sendiri
-      if (!msg.message || msg.key.fromMe) continue;
-
-      try {
-        const rawText = extractMessageText(msg.message);
-
-        // Hanya proses pesan yang diawali prefix bot
-        if (!rawText.startsWith(config.prefix)) {
-          continue;
-        }
-
-        const chatId = msg.key.remoteJid || '';
-        const senderId = msg.key.participant || msg.key.remoteJid || '';
-        const messageId = msg.key.id || '';
-
-        // Deteksi perintah (tanpa prefix) untuk keperluan filter whitelist
-        const rawCommand = rawText.slice(config.prefix.length).trim().split(/\s+/)[0]?.toLowerCase() || '';
-
-        // Filter whitelist chat: jika ALLOWED_CHATS diisi dan chatId tidak ada di daftar,
-        // abaikan pesan secara diam-diam — kecuali perintah .id (selalu diizinkan)
-        if (config.allowedChats.length > 0 && rawCommand !== 'id' && !config.allowedChats.includes(chatId)) {
-          logger.debug({ chatId, rawCommand }, 'Pesan dari chat tidak terotorisasi, diabaikan');
-          continue;
-        }
-
-        // Ingat pesan asli di View untuk dijadikan balasan (quoted)
-        whatsAppView.rememberMessage(msg);
-        const media = extractMediaInfo(msg);
-
-        const context: ParsedCommand = {
-          chatId,
-          senderId,
-          messageId,
-          command: '',
-          args: [],
-          rawText,
-          media,
-        };
-
-        // Teruskan perintah ke Command Router
-        const result = await commandRouter.route(context);
-
-        // Jika perintah adalah menu bantuan, render teks menu lewat View
-        if (result.isMenu && result.menuText) {
-          await whatsAppView.sendMenu(chatId, result.menuText, messageId);
-        }
-      } catch (error) {
-        logger.error({ err: error, msgId: msg.key.id }, 'Error saat menangani pesan masuk');
-      }
+  // 3. Mode non-interaktif: --session <id>
+  if (args.sessionId) {
+    const target = sessionStore.getState().sessions[args.sessionId];
+    if (!target) {
+      console.error(`❌ Sesi "${args.sessionId}" tidak ditemukan di folder auth/.`);
+      process.exit(1);
     }
-  });
+    if (target.status === 'logged-out') {
+      console.error(
+        `❌ Sesi "${args.sessionId}" berstatus logged-out. Jalankan mode interaktif untuk menghapus dan menautkan ulang.`
+      );
+      process.exit(1);
+    }
+    logger.info({ session: args.sessionId }, 'Menjalankan sesi tunggal dalam mode non-interaktif');
+    await sessionManagerVM.start(args.sessionId);
+    return;
+  }
+
+  // 4. Mode non-interaktif: --all atau stdin bukan TTY
+  if (args.all || !process.stdin.isTTY) {
+    const runnable = savedSessions.filter((s) => s.status !== 'logged-out');
+    if (runnable.length === 0) {
+      console.error(
+        '❌ Tidak ada sesi tersimpan yang siap dijalankan. Jalankan `npm start` di terminal interaktif untuk menautkan perangkat terlebih dahulu.'
+      );
+      process.exit(1);
+    }
+    logger.info({ count: runnable.length }, 'Menjalankan semua sesi tersimpan dalam mode non-interaktif');
+    await sessionManagerVM.startAllSaved();
+    return;
+  }
+
+  // 5. Mode interaktif (Menu bernomor ramah Termux)
+  menuView = new CliMenuView(shutdown);
+  await menuView.start();
 }
 
-// Tangani uncaught errors agar bot tidak pernah crash mendadak
+// Tangani uncaught errors agar satu error tidak membuat seluruh proses mati mendadak
 process.on('uncaughtException', (err) => {
   logger.error({ err }, 'Uncaught Exception terdeteksi');
 });
@@ -221,5 +114,7 @@ process.on('unhandledRejection', (reason) => {
   logger.error({ reason }, 'Unhandled Rejection terdeteksi');
 });
 
-// Jalankan bot
-startBot();
+bootstrap().catch((err) => {
+  logger.error({ err }, 'Fatal error saat menjalankan bot');
+  process.exit(1);
+});

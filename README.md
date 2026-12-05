@@ -81,13 +81,44 @@ Simpan perubahan di nano:
 npm start
 ```
 
-### 4. Tautkan Perangkat (Pairing Code)
-Saat bot pertama kali dijalankan, kode pairing 8 digit akan dicetak di terminal Termux:
-1. Buka aplikasi WhatsApp di HP Anda.
-2. Buka **Setelan (Settings)** > **Perangkat Tertaut (Linked Devices)** > **Tautkan Perangkat**.
-3. Pilih opsi **"Tautkan dengan nomor telepon saja"** di bagian bawah.
-4. Masukkan kode 8 digit yang muncul di terminal Termux.
-5. Bot berhasil terhubung dan siap digunakan!
+### 4. Tautkan Perangkat (Pairing Code & Menu Multi-Sesi)
+Saat `npm start` dijalankan, bot akan menampilkan **menu interaktif bernomor**:
+1. **Hubungkan perangkat WhatsApp baru**: Masukkan nama sesi (huruf kecil/angka/`-`/`_`) dan nomor WhatsApp bot untuk mendapatkan kode pairing 8 digit.
+2. **Sesi tersimpan**: Jalankan ulang atau hapus sesi yang sudah pernah ditautkan.
+3. **Keluar**: Hentikan semua sesi dengan rapi.
+
+---
+
+## 👥 Multi-Sesi WhatsApp
+
+Bot mendukung menjalankan **lebih dari satu nomor/akun WhatsApp secara bersamaan** dalam satu proses Termux, sambil tetap memakai antrean konversi tunggal (`1` proses `ffmpeg` pada satu waktu) agar RAM aman.
+
+### Struktur Folder Sesi
+Setiap sesi disimpan terpisah di dalam folder `auth/<id>/`:
+- `auth/<id>/creds.json` dan kunci sesi Baileys
+- `auth/<id>/meta.json` (metadata: `id`, `name`, `phone`, `createdAt`, `lastConnectedAt`)
+
+### Migrasi Otomatis dari Versi Single-Session
+Jika sebelumnya Anda sudah memiliki file `creds.json` langsung di root `auth/`, saat bot pertama kali dijalankan file kredensial tersebut otomatis dipindahkan ke `auth/default/` beserta `meta.json` tanpa perlu pairing ulang.
+
+### Mode Non-Interaktif (Untuk PM2 / Skrip Otomatis)
+Untuk menjalankan bot di latar belakang tanpa menu interaktif:
+```bash
+# Jalankan satu sesi tertentu (misal: default)
+npm start -- --session default
+
+# Jalankan semua sesi tersimpan
+npm start -- --all
+# atau:
+npm run start:all
+```
+Jika stdin bukan TTY (misalnya dijalankan lewat `pm2` atau `nohup`) tanpa flag, bot otomatis berperilaku seperti `--all`.
+
+> [!WARNING]
+> **Penggunaan RAM & Risiko Akun Multi-Sesi**:
+> - Setiap sesi aktif menambah pemakaian RAM dan koneksi jaringan di HP/Termux.
+> - Jangan menjalankan dua sesi dengan nomor telepon yang sama secara bersamaan karena WhatsApp akan saling memutus koneksinya.
+> - Menggunakan beberapa akun WhatsApp sekaligus lewat library tidak resmi tetap memiliki risiko pembatasan atau pemblokiran oleh WhatsApp. Gunakan secara wajar.
 
 ---
 

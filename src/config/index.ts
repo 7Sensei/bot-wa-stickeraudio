@@ -22,6 +22,7 @@ export interface BotConfig {
    * Contoh: "6281234567890@s.whatsapp.net,120363000000000000@g.us"
    */
   allowedChats: string[];
+  pairingTimeoutSec: number;
 }
 
 export const config: BotConfig = {
@@ -40,4 +41,5 @@ export const config: BotConfig = {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
+  pairingTimeoutSec: Number(process.env.PAIRING_TIMEOUT_SEC) || 180,
 };
