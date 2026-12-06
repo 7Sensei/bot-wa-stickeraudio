@@ -1,6 +1,7 @@
 import { config } from '../config/index.js';
 import { stickerViewModel, StickerViewModel } from './sticker.vm.js';
 import { audioViewModel, AudioViewModel } from './audio.vm.js';
+import { IvanViewModel } from './ivan.vm.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
 
@@ -8,13 +9,15 @@ export interface RouteResult {
   handled: boolean;
   isMenu?: boolean;
   menuText?: string;
+  mentions?: string[];
 }
 
 export class CommandRouter {
   constructor(
     private readonly stickerVM: StickerViewModel = stickerViewModel,
     private readonly audioVM: AudioViewModel = audioViewModel,
-    private readonly log = defaultLogger
+    private readonly log = defaultLogger,
+    private readonly ivanVM: IvanViewModel = new IvanViewModel()
   ) {}
   /**
    * Menghasilkan teks bantuan menu perintah dalam bahasa Indonesia
@@ -41,6 +44,10 @@ export class CommandRouter {
       `    Menampilkan pesan menu bantuan ini.\n\n` +
       `  • *${p}id*\n` +
       `    Menampilkan ID chat ini (berguna untuk mengisi ALLOWED_CHATS di .env).\n\n` +
+      `  • *${p}ivan*\n` +
+      `    Kirim pertanyaan trivia acak (reply pesan untuk menandai orang).\n\n` +
+      `  • *${p}jawab*\n` +
+      `    Lihat jawaban dari pertanyaan ${p}ivan terakhir.\n\n` +
       `⚙️ *Batasan Media:*\n` +
       `  • Gambar: Maksimal ${config.maxImageSizeMB}MB\n` +
       `  • Video: Maksimal ${config.maxVideoSizeMB}MB\n` +
@@ -112,6 +119,31 @@ export class CommandRouter {
             isMenu: true,
             menuText: `🆔 *ID chat ini:*\n\`${context.chatId}\`\n\n_Salin ID di atas lalu tambahkan ke variabel ALLOWED_CHATS di file .env._`,
           };
+
+        case 'ivan': {
+          const res = this.ivanVM.ask({
+            chatId: context.chatId,
+            quotedParticipant: context.quotedParticipant,
+          });
+          if (!res) {
+            return { handled: true };
+          }
+          return {
+            handled: true,
+            isMenu: true,
+            menuText: res.text,
+            mentions: res.mentions.length > 0 ? res.mentions : undefined,
+          };
+        }
+
+        case 'jawab': {
+          const res = this.ivanVM.reveal({ chatId: context.chatId });
+          return {
+            handled: true,
+            isMenu: true,
+            menuText: res.text,
+          };
+        }
 
         default:
           return { handled: false };

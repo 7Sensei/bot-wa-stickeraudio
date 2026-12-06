@@ -7,7 +7,12 @@ import makeWASocket, {
 import pino from 'pino';
 import { config } from '../config/index.js';
 import { logger as rootLogger } from '../utils/logger.js';
-import { extractMessageText, extractMediaInfo, type ParsedCommand } from '../utils/message-extractor.js';
+import {
+  extractMessageText,
+  extractMediaInfo,
+  extractQuotedParticipant,
+  type ParsedCommand,
+} from '../utils/message-extractor.js';
 import { createSessionRuntime, type SessionRuntime } from '../views/session-runtime.js';
 import { resolveSessionDir } from './session.repository.js';
 import type { SessionStatus } from '../stores/session.store.js';
@@ -237,6 +242,7 @@ export function createWhatsAppConnection(
 
           runtime.whatsAppView.rememberMessage(msg);
           const media = extractMediaInfo(msg);
+          const quotedParticipant = extractQuotedParticipant(msg.message);
 
           const context: ParsedCommand = {
             chatId,
@@ -245,12 +251,18 @@ export function createWhatsAppConnection(
             command: '',
             args: [],
             rawText,
+            quotedParticipant,
             media,
           };
 
           const result = await runtime.router.route(context);
           if (result.isMenu && result.menuText) {
-            await runtime.whatsAppView.sendMenu(chatId, result.menuText, messageId);
+            await runtime.whatsAppView.sendMenu(
+              chatId,
+              result.menuText,
+              messageId,
+              result.mentions
+            );
           }
         } catch (err) {
           log.error({ err, msgId: msg.key.id }, 'Error saat menangani pesan masuk');

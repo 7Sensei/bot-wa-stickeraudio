@@ -16,6 +16,7 @@ export interface ParsedCommand {
   command: string;
   args: string[];
   rawText: string;
+  quotedParticipant?: string;
   media?: ParsedMedia | null;
 }
 
@@ -89,6 +90,15 @@ export function extractMessageText(message: proto.IMessage | null | undefined): 
     doc?.caption ||
     ''
   ).trim();
+}
+
+/**
+ * Mengekstrak JID pengirim pesan yang di-reply (jika ada)
+ */
+export function extractQuotedParticipant(
+  message: proto.IMessage | null | undefined
+): string | undefined {
+  return message?.extendedTextMessage?.contextInfo?.participant || undefined;
 }
 
 /**

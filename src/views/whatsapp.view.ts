@@ -317,11 +317,31 @@ export class WhatsAppView {
   }
 
   /**
-   * Mengirim pesan teks menu bantuan ke WhatsApp
+   * Mengirim pesan teks menu bantuan / balasan teks ke WhatsApp (opsional dengan mentions)
    */
-  async sendMenu(chatId: string, menuText: string, messageId?: string): Promise<void> {
+  async sendMenu(
+    chatId: string,
+    menuText: string,
+    messageId?: string,
+    mentions?: string[]
+  ): Promise<void> {
     if (!this.sock) return;
     try {
+      if (mentions && mentions.length > 0) {
+        try {
+          await this.sendMessageWithQuotedFallback(
+            chatId,
+            { text: menuText, mentions },
+            messageId
+          );
+          return;
+        } catch (mentionErr) {
+          this.log.warn(
+            { err: mentionErr, chatId, messageId },
+            'Gagal mengirim pesan dengan mention, mencoba ulang sebagai teks biasa'
+          );
+        }
+      }
       await this.sendMessageWithQuotedFallback(chatId, { text: menuText }, messageId);
     } catch (error) {
       this.log.error({ err: error, chatId }, 'Gagal mengirim menu bantuan');

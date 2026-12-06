@@ -1,0 +1,61 @@
+export type TriviaCategory = 'Umum' | 'Sejarah' | 'Sains' | 'Budaya' | 'Olahraga';
+
+export interface TriviaQuestion {
+  id: number;
+  category: TriviaCategory;
+  text: string;
+  answer: string;
+}
+
+export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
+  { id: 1, category: 'Umum', text: 'Apa ibu kota negara Australia?', answer: 'Canberra' },
+  { id: 2, category: 'Sains', text: 'Planet apa yang paling besar di tata surya?', answer: 'Jupiter' },
+  { id: 3, category: 'Budaya', text: 'Siapa penulis novel "Laskar Pelangi"?', answer: 'Andrea Hirata' },
+  { id: 4, category: 'Sains', text: 'Apa lambang kimia untuk emas?', answer: 'Au' },
+  { id: 5, category: 'Sejarah', text: 'Pada tanggal berapa Proklamasi Kemerdekaan Indonesia dibacakan?', answer: '17 Agustus 1945' },
+  { id: 6, category: 'Budaya', text: 'Siapa pelukis lukisan "Mona Lisa"?', answer: 'Leonardo da Vinci' },
+  { id: 7, category: 'Sains', text: 'Hewan darat apa yang paling cepat larinya?', answer: 'Cheetah' },
+  { id: 8, category: 'Umum', text: 'Apa nama samudra yang paling luas di dunia?', answer: 'Samudra Pasifik' },
+  { id: 9, category: 'Olahraga', text: 'Berapa jumlah pemain satu tim yang bermain di lapangan dalam sepak bola?', answer: '11 pemain' },
+  { id: 10, category: 'Budaya', text: 'Apa nama candi Buddha di Magelang, Jawa Tengah, yang dikenal sebagai candi Buddha terbesar di dunia?', answer: 'Candi Borobudur' },
+  { id: 11, category: 'Umum', text: 'Apa bahasa resmi negara Brasil?', answer: 'Portugis' },
+  { id: 12, category: 'Sains', text: 'Berapa jumlah warna pada pelangi?', answer: '7 (merah, jingga, kuning, hijau, biru, nila, ungu)' },
+  { id: 13, category: 'Budaya', text: 'Alat musik tradisional dari bambu asal Jawa Barat yang dimainkan dengan cara digoyangkan disebut apa?', answer: 'Angklung' },
+  { id: 14, category: 'Sejarah', text: 'Siapa presiden pertama Republik Indonesia?', answer: 'Soekarno' },
+  { id: 15, category: 'Umum', text: 'Apa nama kadal terbesar di dunia yang hidup di Indonesia, di antaranya di Nusa Tenggara Timur?', answer: 'Komodo' },
+  { id: 16, category: 'Sains', text: 'Air (H2O) tersusun dari unsur apa saja?', answer: 'Hidrogen dan oksigen' },
+  { id: 17, category: 'Umum', text: 'Benua apa yang paling kecil luasnya?', answer: 'Australia (Oseania)' },
+  { id: 18, category: 'Sains', text: 'Siapa ilmuwan yang mengemukakan teori relativitas?', answer: 'Albert Einstein' },
+  { id: 19, category: 'Umum', text: 'Apa ibu kota negara Jepang?', answer: 'Tokyo' },
+  { id: 20, category: 'Olahraga', text: 'Negara mana yang menjuarai Piala Dunia FIFA 2022 di Qatar?', answer: 'Argentina' },
+  { id: 21, category: 'Sejarah', text: 'Siapa pencipta lagu kebangsaan "Indonesia Raya"?', answer: 'W.R. Supratman' },
+  { id: 22, category: 'Sains', text: 'Gas apa yang paling banyak terkandung di atmosfer Bumi?', answer: 'Nitrogen' },
+  { id: 23, category: 'Budaya', text: 'Tari Kecak berasal dari daerah mana?', answer: 'Bali' },
+  { id: 24, category: 'Sains', text: 'Pada tekanan udara normal, air mendidih pada suhu berapa derajat Celsius?', answer: '100 °C' },
+  { id: 25, category: 'Budaya', text: 'Siapa penulis drama "Romeo dan Juliet"?', answer: 'William Shakespeare' },
+  { id: 26, category: 'Sains', text: 'Apa hewan mamalia terbesar di dunia?', answer: 'Paus biru' },
+  { id: 27, category: 'Umum', text: 'Apa mata uang negara Jepang?', answer: 'Yen' },
+  { id: 28, category: 'Budaya', text: 'Candi Prambanan merupakan candi bercorak agama apa?', answer: 'Hindu' },
+  { id: 29, category: 'Budaya', text: 'Siapa pelukis lukisan "The Starry Night" (Malam Berbintang)?', answer: 'Vincent van Gogh' },
+  { id: 30, category: 'Sains', text: 'Planet apa yang paling dekat dengan Matahari?', answer: 'Merkurius' },
+  { id: 31, category: 'Sejarah', text: 'Berapa jumlah sila dalam Pancasila?', answer: '5 sila' },
+  { id: 32, category: 'Sejarah', text: 'Hari Sumpah Pemuda diperingati setiap tanggal berapa?', answer: '28 Oktober' },
+  { id: 33, category: 'Umum', text: 'Menara Eiffel terletak di kota apa?', answer: 'Paris' },
+  { id: 34, category: 'Olahraga', text: 'Turnamen Wimbledon adalah turnamen untuk cabang olahraga apa?', answer: 'Tenis' },
+  { id: 35, category: 'Sains', text: 'Organ tubuh apa yang berfungsi memompa darah ke seluruh tubuh?', answer: 'Jantung' },
+  { id: 36, category: 'Sains', text: 'Planet apa yang dijuluki Planet Merah?', answer: 'Mars' },
+  { id: 37, category: 'Umum', text: 'Berapa jumlah hari dalam satu tahun kabisat?', answer: '366 hari' },
+  { id: 38, category: 'Sejarah', text: 'Pada tahun berapa Perang Dunia II berakhir?', answer: '1945' },
+  { id: 39, category: 'Budaya', text: 'Rumah Gadang adalah rumah adat dari daerah mana?', answer: 'Minangkabau (Sumatera Barat)' },
+  { id: 40, category: 'Sains', text: 'Apa nama proses tumbuhan membuat makanan sendiri dengan bantuan cahaya matahari?', answer: 'Fotosintesis' },
+  { id: 41, category: 'Olahraga', text: 'Berapa jumlah pemain satu tim bola basket yang berada di lapangan?', answer: '5 pemain' },
+  { id: 42, category: 'Umum', text: 'Apa nama gunung tertinggi di dunia diukur dari permukaan laut?', answer: 'Gunung Everest' },
+  { id: 43, category: 'Sains', text: 'Apa satuan untuk mengukur kuat arus listrik?', answer: 'Ampere' },
+  { id: 44, category: 'Sejarah', text: 'Siapa tokoh yang dijuluki Bapak Pendidikan Nasional Indonesia?', answer: 'Ki Hajar Dewantara' },
+  { id: 45, category: 'Budaya', text: 'Siapa penulis novel "Bumi Manusia"?', answer: 'Pramoedya Ananta Toer' },
+  { id: 46, category: 'Umum', text: 'Negara mana yang dijuluki "Negeri Gajah Putih"?', answer: 'Thailand' },
+  { id: 47, category: 'Olahraga', text: 'Cabang olahraga apa yang memakai raket dan kok (shuttlecock)?', answer: 'Bulu tangkis' },
+  { id: 48, category: 'Sains', text: 'Organ tubuh apa yang berfungsi menukar oksigen dan karbon dioksida saat kita bernapas?', answer: 'Paru-paru' },
+  { id: 49, category: 'Budaya', text: 'Alat musik petik Sasando berasal dari daerah mana?', answer: 'Nusa Tenggara Timur (Pulau Rote)' },
+  { id: 50, category: 'Sejarah', text: 'Candi Borobudur dibangun pada masa pemerintahan wangsa apa?', answer: 'Wangsa Syailendra' },
+];
