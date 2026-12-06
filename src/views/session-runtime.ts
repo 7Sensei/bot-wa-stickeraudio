@@ -11,6 +11,7 @@ import { logger as defaultLogger } from '../utils/logger.js';
 export interface SessionRuntime {
   sessionId: string;
   router: CommandRouter;
+  ivanVM: IvanViewModel;
   whatsAppView: WhatsAppView;
   bindSocket: (sock: WASocket) => void;
   dispose: () => void;
@@ -37,6 +38,7 @@ export function createSessionRuntime(
   return {
     sessionId,
     router,
+    ivanVM,
     whatsAppView,
     bindSocket: (sock: WASocket) => whatsAppView.bindSocket(sock),
     dispose: () => whatsAppView.dispose(),

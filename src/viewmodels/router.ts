@@ -45,9 +45,9 @@ export class CommandRouter {
       `  • *${p}id*\n` +
       `    Menampilkan ID chat ini (berguna untuk mengisi ALLOWED_CHATS di .env).\n\n` +
       `  • *${p}ivan*\n` +
-      `    Kirim pertanyaan trivia acak (reply pesan untuk menandai orang).\n\n` +
+      `    Kirim pertanyaan trivia acak; jawab langsung di chat (reply untuk menandai orang).\n\n` +
       `  • *${p}jawab*\n` +
-      `    Lihat jawaban dari pertanyaan ${p}ivan terakhir.\n\n` +
+      `    Menyerah dan tampilkan jawaban pertanyaan ${p}ivan yang sedang aktif.\n\n` +
       `⚙️ *Batasan Media:*\n` +
       `  • Gambar: Maksimal ${config.maxImageSizeMB}MB\n` +
       `  • Video: Maksimal ${config.maxVideoSizeMB}MB\n` +
@@ -137,7 +137,10 @@ export class CommandRouter {
         }
 
         case 'jawab': {
-          const res = this.ivanVM.reveal({ chatId: context.chatId });
+          const res = this.ivanVM.requestGiveUp({
+            chatId: context.chatId,
+            senderJid: context.senderId,
+          });
           return {
             handled: true,
             isMenu: true,

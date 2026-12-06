@@ -23,6 +23,9 @@ export interface BotConfig {
    */
   allowedChats: string[];
   pairingTimeoutSec: number;
+  ivanAnswerWindowSec: number;
+  ivanMaxWrongPerUser: number;
+  ivanConfirmWindowSec: number;
 }
 
 export const config: BotConfig = {
@@ -42,4 +45,7 @@ export const config: BotConfig = {
     .map((s) => s.trim())
     .filter(Boolean),
   pairingTimeoutSec: Number(process.env.PAIRING_TIMEOUT_SEC) || 180,
+  ivanAnswerWindowSec: Number(process.env.IVAN_ANSWER_WINDOW_SEC) || 180,
+  ivanMaxWrongPerUser: Number(process.env.IVAN_MAX_WRONG_PER_USER) || 3,
+  ivanConfirmWindowSec: Number(process.env.IVAN_CONFIRM_WINDOW_SEC) || 30,
 };

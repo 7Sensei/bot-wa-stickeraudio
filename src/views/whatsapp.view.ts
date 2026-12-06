@@ -345,6 +345,10 @@ export class WhatsAppView {
       await this.sendMessageWithQuotedFallback(chatId, { text: menuText }, messageId);
     } catch (error) {
       this.log.error({ err: error, chatId }, 'Gagal mengirim menu bantuan');
+    } finally {
+      if (messageId) {
+        this.forgetMessage(chatId, messageId);
+      }
     }
   }
 }

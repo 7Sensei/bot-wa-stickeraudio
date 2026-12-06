@@ -219,13 +219,32 @@ export function createWhatsAppConnection(
 
         try {
           const rawText = extractMessageText(msg.message);
+          const chatId = msg.key.remoteJid || '';
+          const senderId = msg.key.participant ?? msg.key.remoteJid ?? '';
+          const messageId = msg.key.id || '';
+
+          // Jalur pesan teks biasa (bukan perintah): nilai sebagai kandidat jawaban .ivan jika aktif
           if (!rawText.startsWith(config.prefix)) {
+            if (!rawText) continue;
+            if (config.allowedChats.length > 0 && !config.allowedChats.includes(chatId)) {
+              continue;
+            }
+            const judgement = runtime.ivanVM.judge({
+              chatId,
+              senderJid: senderId,
+              text: rawText,
+            });
+            if (!judgement) continue;
+
+            runtime.whatsAppView.rememberMessage(msg);
+            await runtime.whatsAppView.sendMenu(
+              chatId,
+              judgement.text,
+              messageId,
+              judgement.mentions
+            );
             continue;
           }
-
-          const chatId = msg.key.remoteJid || '';
-          const senderId = msg.key.participant || msg.key.remoteJid || '';
-          const messageId = msg.key.id || '';
 
           const rawCommand =
             rawText.slice(config.prefix.length).trim().split(/\s+/)[0]?.toLowerCase() || '';

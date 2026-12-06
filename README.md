@@ -180,8 +180,8 @@ npm start
 | `.vn` | Mengubah audio/video menjadi Voice Note WhatsApp | Balas pesan audio dengan `.vn` |
 | `.menu` | Menampilkan panduan dan daftar perintah | Ketik `.menu` di obrolan |
 | `.id` | Menampilkan ID chat ini (untuk ALLOWED_CHATS) | Ketik `.id` di obrolan |
-| `.ivan` | Mengirim pertanyaan trivia umum acak (reply pesan = tandai orang itu) | Ketik `.ivan` atau reply pesan dengan `.ivan` |
-| `.jawab` | Membuka jawaban dari pertanyaan `.ivan` terakhir | Ketik `.jawab` di obrolan |
+| `.ivan` | Mengirim pertanyaan trivia acak; jawab langsung di chat (reply = tandai orang itu, batas waktu 180 dtk, maks 3 salah/orang) | Ketik `.ivan` lalu balas langsung di chat |
+| `.jawab` | Menyerah dan melihat jawaban `.ivan` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
 
 ---
 
