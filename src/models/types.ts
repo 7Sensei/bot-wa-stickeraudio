@@ -4,6 +4,16 @@ export interface StickerOptions {
   packName?: string;
   authorName?: string;
   categories?: string[];
+  crop?: boolean;
+  startSec?: number;
+}
+
+export type AudioEffect = 'bass' | 'chipmunk' | 'lambat' | 'robot';
+
+export interface AudioOptions {
+  effect?: AudioEffect;
+  startSec?: number;
+  durationSec?: number;
 }
 
 export interface SoundStickerResult {

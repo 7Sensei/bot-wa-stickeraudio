@@ -1,9 +1,47 @@
 import { config } from '../config/index.js';
 import { stickerStore, type StickerStore } from '../stores/sticker.store.js';
-import { imageToSticker, videoToSticker, videoToSoundSticker } from '../models/sticker.service.js';
+import {
+  imageToSticker,
+  videoToSticker,
+  videoToSoundSticker,
+  stickerToImage,
+} from '../models/sticker.service.js';
 import { mediaQueue } from '../utils/queue.js';
+import { parseTimeToken } from '../utils/time-parser.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
+
+function parseStickerArgs(args: string[]): {
+  startSec?: number;
+  packName: string;
+  authorName: string;
+} {
+  let packName = config.stickerPackName;
+  let authorName = config.stickerAuthorName;
+  let startSec: number | undefined;
+  let metaArgs = args;
+
+  if (args.length > 0) {
+    const parsedTime = parseTimeToken(args[0]!);
+    if (parsedTime !== undefined) {
+      startSec = parsedTime;
+      metaArgs = args.slice(1);
+    }
+  }
+
+  if (metaArgs.length > 0) {
+    const fullArg = metaArgs.join(' ');
+    if (fullArg.includes('|')) {
+      const parts = fullArg.split('|');
+      packName = parts[0]?.trim() || packName;
+      authorName = parts[1]?.trim() || authorName;
+    } else {
+      packName = fullArg.trim();
+    }
+  }
+
+  return { startSec, packName, authorName };
+}
 
 export class StickerViewModel {
   constructor(
@@ -11,11 +49,11 @@ export class StickerViewModel {
     private readonly log = defaultLogger
   ) {}
   /**
-   * Menangani perintah .s atau .stiker
+   * Menangani perintah .s, .stiker, atau .scrop (crop=true)
    * State dikunci per messageId sehingga banyak perintah dari chat/grup yang sama
    * tidak saling menimpa. Balasan tetap dikirim ke chatId yang benar via store.
    */
-  async handleSticker(context: ParsedCommand): Promise<void> {
+  async handleSticker(context: ParsedCommand, crop = false): Promise<void> {
     const { chatId, senderId, messageId, media, args } = context;
 
     // 1. Validasi keberadaan media
@@ -63,19 +101,8 @@ export class StickerViewModel {
       return;
     }
 
-    // 5. Ekstraksi metadata stiker kustom dari argumen teks (jika ada: .s PackName | AuthorName)
-    let packName = config.stickerPackName;
-    let authorName = config.stickerAuthorName;
-    if (args.length > 0) {
-      const fullArg = args.join(' ');
-      if (fullArg.includes('|')) {
-        const parts = fullArg.split('|');
-        packName = parts[0].trim() || packName;
-        authorName = parts[1].trim() || authorName;
-      } else {
-        packName = fullArg.trim();
-      }
-    }
+    // 5. Ekstraksi startSec dan metadata stiker kustom (.s [0:05] PackName | AuthorName)
+    const { startSec, packName, authorName } = parseStickerArgs(args);
 
     // 6. Update store ke status processing (kunci: messageId)
     this.store.getState().setProcessing(chatId, senderId, messageId);
@@ -83,14 +110,14 @@ export class StickerViewModel {
     // 7. Masukkan tugas ke antrean media tunggal (mencegah Termux OOM)
     mediaQueue.enqueue(async () => {
       try {
-        this.log.info({ chatId, messageId, isVideo }, 'Mulai mendownload dan memproses stiker...');
+        this.log.info({ chatId, messageId, isVideo, crop, startSec }, 'Mulai mendownload dan memproses stiker...');
         const mediaBuffer = await media.download();
 
         let resultBuffer: Buffer;
         if (isVideo) {
-          resultBuffer = await videoToSticker(mediaBuffer, { packName, authorName });
+          resultBuffer = await videoToSticker(mediaBuffer, { packName, authorName, crop, startSec });
         } else {
-          resultBuffer = await imageToSticker(mediaBuffer, { packName, authorName });
+          resultBuffer = await imageToSticker(mediaBuffer, { packName, authorName, crop });
         }
 
         // 8. Update store ke status done (kunci: messageId)
@@ -160,19 +187,8 @@ export class StickerViewModel {
       return;
     }
 
-    // 5. Ekstraksi metadata stiker kustom dari argumen teks (.som PackName | AuthorName)
-    let packName = config.stickerPackName;
-    let authorName = config.stickerAuthorName;
-    if (args.length > 0) {
-      const fullArg = args.join(' ');
-      if (fullArg.includes('|')) {
-        const parts = fullArg.split('|');
-        packName = parts[0].trim() || packName;
-        authorName = parts[1].trim() || authorName;
-      } else {
-        packName = fullArg.trim();
-      }
-    }
+    // 5. Ekstraksi startSec dan metadata stiker kustom (.som [0:05] PackName | AuthorName)
+    const { startSec, packName, authorName } = parseStickerArgs(args);
 
     // 6. Update store ke status processing (kunci: messageId)
     this.store.getState().setProcessing(chatId, senderId, messageId);
@@ -180,11 +196,11 @@ export class StickerViewModel {
     // 7. Masukkan tugas ke antrean media tunggal
     mediaQueue.enqueue(async () => {
       try {
-        this.log.info({ chatId, messageId }, 'Mulai mendownload dan memproses stiker bersuara...');
+        this.log.info({ chatId, messageId, startSec }, 'Mulai mendownload dan memproses stiker bersuara...');
         const mediaBuffer = await media.download();
 
         try {
-          const soundResult = await videoToSoundSticker(mediaBuffer, { packName, authorName });
+          const soundResult = await videoToSoundSticker(mediaBuffer, { packName, authorName, startSec });
 
           if (soundResult.hasAudio && soundResult.audio) {
             this.store.getState().setDone(messageId, soundResult.sticker, {
@@ -203,7 +219,7 @@ export class StickerViewModel {
           }
         } catch (soundError) {
           this.log.warn({ soundError, chatId, messageId }, 'Gagal membuat stiker bersuara, mencoba fallback ke stiker animasi biasa');
-          const fallbackSticker = await videoToSticker(mediaBuffer, { packName, authorName });
+          const fallbackSticker = await videoToSticker(mediaBuffer, { packName, authorName, startSec });
           this.store.getState().setDone(messageId, fallbackSticker, {
             audio: null,
             durationMs: 0,
@@ -219,6 +235,59 @@ export class StickerViewModel {
         }
 
         this.store.getState().setError(messageId, friendlyMsg);
+      }
+    });
+  }
+
+  /**
+   * Menangani perintah .toimg (mengubah stiker statis WebP kembali ke gambar PNG)
+   */
+  async handleStickerToImage(context: ParsedCommand): Promise<void> {
+    const { chatId, senderId, messageId, media } = context;
+
+    if (!media) {
+      this.store.getState().setProcessing(chatId, senderId, messageId);
+      this.store.getState().setError(
+        messageId,
+        '⚠️ Balas stiker statis dengan perintah *.toimg* untuk mengubahnya menjadi gambar!'
+      );
+      return;
+    }
+
+    if (media.isAnimated) {
+      this.store.getState().setProcessing(chatId, senderId, messageId);
+      this.store.getState().setError(
+        messageId,
+        '⚠️ Perintah *.toimg* hanya mendukung stiker statis (bukan stiker bergerak).'
+      );
+      return;
+    }
+
+    const mimetype = media.mimetype.toLowerCase();
+    if (!mimetype.startsWith('image/')) {
+      this.store.getState().setProcessing(chatId, senderId, messageId);
+      this.store.getState().setError(
+        messageId,
+        '⚠️ Harap balas stiker statis atau gambar dengan perintah *.toimg*.'
+      );
+      return;
+    }
+
+    this.store.getState().setProcessing(chatId, senderId, messageId);
+
+    mediaQueue.enqueue(async () => {
+      try {
+        this.log.info({ chatId, messageId }, 'Mulai mengonversi stiker ke gambar PNG...');
+        const mediaBuffer = await media.download();
+        const pngBuffer = await stickerToImage(mediaBuffer);
+        this.store.getState().setDone(messageId, pngBuffer, { isImageResult: true });
+        this.log.info({ chatId, messageId }, 'Berhasil mengonversi stiker ke PNG');
+      } catch (error: any) {
+        this.log.error({ err: error, chatId, messageId }, 'Gagal mengonversi stiker ke gambar');
+        this.store.getState().setError(
+          messageId,
+          '❌ Gagal mengubah stiker menjadi gambar. Pastikan stiker tidak rusak.'
+        );
       }
     });
   }

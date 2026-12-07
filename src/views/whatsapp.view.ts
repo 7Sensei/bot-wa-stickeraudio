@@ -166,6 +166,13 @@ export class WhatsAppView {
                 messageId
               );
             }
+          } else if (current.isImageResult) {
+            // Kirim sebagai gambar PNG (.toimg)
+            await this.sendMessageWithQuotedFallback(
+              chatId,
+              { image: current.result },
+              messageId
+            );
           } else {
             // Kirim stiker standar
             await this.sendMessageWithQuotedFallback(

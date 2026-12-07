@@ -1,9 +1,38 @@
 import { config } from '../config/index.js';
 import { audioStore, type AudioStore } from '../stores/audio.store.js';
 import { videoToMp3, audioToVoiceNote } from '../models/audio.service.js';
+import type { AudioEffect, AudioOptions } from '../models/types.js';
 import { mediaQueue } from '../utils/queue.js';
+import { parseTimeToken } from '../utils/time-parser.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
+
+const VALID_EFFECTS = new Set<AudioEffect>(['bass', 'chipmunk', 'lambat', 'robot']);
+
+function parseAudioArgs(args: string[]): AudioOptions {
+  let effect: AudioEffect | undefined;
+  let startSec: number | undefined;
+  let durationSec: number | undefined;
+
+  for (const raw of args) {
+    const token = raw.trim().toLowerCase();
+    if (!token) continue;
+    if (VALID_EFFECTS.has(token as AudioEffect)) {
+      effect = token as AudioEffect;
+      continue;
+    }
+    const parsedTime = parseTimeToken(token);
+    if (parsedTime !== undefined) {
+      if (startSec === undefined) {
+        startSec = parsedTime;
+      } else if (durationSec === undefined) {
+        durationSec = parsedTime;
+      }
+    }
+  }
+
+  return { effect, startSec, durationSec };
+}
 
 export class AudioViewModel {
   constructor(
@@ -55,20 +84,21 @@ export class AudioViewModel {
       return;
     }
 
-    // 4. Update store ke status processing (kunci: messageId)
+    // 4. Parse opsi efek/potong dan update store ke status processing
+    const audioOpts = parseAudioArgs(context.args);
     this.store.getState().setProcessing(chatId, senderId, messageId, isVoiceNote);
 
     // 5. Masukkan tugas ke antrean media tunggal
     mediaQueue.enqueue(async () => {
       try {
-        this.log.info({ chatId, messageId, isVoiceNote }, 'Mulai mendownload dan memproses audio...');
+        this.log.info({ chatId, messageId, isVoiceNote, ...audioOpts }, 'Mulai mendownload dan memproses audio...');
         const mediaBuffer = await media.download();
 
         let resultBuffer: Buffer;
         if (isVoiceNote) {
-          resultBuffer = await audioToVoiceNote(mediaBuffer);
+          resultBuffer = await audioToVoiceNote(mediaBuffer, audioOpts);
         } else {
-          resultBuffer = await videoToMp3(mediaBuffer);
+          resultBuffer = await videoToMp3(mediaBuffer, audioOpts);
         }
 
         // 6. Update store ke status done (kunci: messageId)

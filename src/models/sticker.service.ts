@@ -139,6 +139,48 @@ function isWebpBuffer(data: Buffer): boolean {
   );
 }
 
+function buildStickerFilter(size: number, fps: number, crop?: boolean): string {
+  const scalePart = crop
+    ? `scale=${size}:${size}:force_original_aspect_ratio=increase,crop=${size}:${size}`
+    : `scale=${size}:${size}:force_original_aspect_ratio=decrease,pad=${size}:${size}:(${size}-iw)/2:(${size}-ih)/2:color=0x00000000`;
+  return `fps=${fps},${scalePart}`;
+}
+
+/**
+ * Mengonversi stiker WebP statis menjadi gambar PNG
+ */
+export async function stickerToImage(input: Buffer | string): Promise<Buffer> {
+  let inputPath = '';
+  let needDeleteInput = false;
+  const outputPath = createTempFilePath('png');
+
+  try {
+    if (Buffer.isBuffer(input)) {
+      inputPath = await writeTempFile(input, 'sticker_in');
+      needDeleteInput = true;
+    } else {
+      inputPath = input;
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      ffmpeg(inputPath)
+        .outputOptions(['-frames:v', '1'])
+        .output(outputPath)
+        .on('end', () => resolve())
+        .on('error', (err) => reject(err))
+        .run();
+    });
+
+    return await fs.readFile(outputPath);
+  } catch (error) {
+    logger.error({ err: error }, 'Gagal mengonversi stiker ke gambar PNG');
+    throw error;
+  } finally {
+    if (needDeleteInput) await deleteTempFile(inputPath);
+    await deleteTempFile(outputPath);
+  }
+}
+
 /**
  * Mengonversi gambar menjadi WebP Stiker 512x512 menggunakan ffmpeg
  */
@@ -174,7 +216,7 @@ export async function imageToSticker(
       ffmpeg(inputPath)
         .outputOptions([
           '-vcodec', 'libwebp',
-          '-vf', 'scale=512:512:force_original_aspect_ratio=decrease,fps=15,pad=512:512:(512-iw)/2:(512-ih)/2:color=0x00000000',
+          '-vf', buildStickerFilter(512, 15, options?.crop),
           '-lossless', '0',
           '-qscale', '75',
           '-preset', 'default',
@@ -248,11 +290,15 @@ async function encodeAnimatedWebpWithLadder(
     for (let i = startIndex; i < ladder.length; i++) {
       const step = ladder[i]!;
       await new Promise<void>((resolve, reject) => {
-        ffmpeg(inputPath)
+        const cmd = ffmpeg(inputPath);
+        if (options?.startSec && options.startSec > 0) {
+          cmd.setStartTime(options.startSec);
+        }
+        cmd
           .duration(clipSeconds)
           .outputOptions([
             '-vcodec', 'libwebp',
-            '-vf', `fps=${step.fps},scale=${step.size}:${step.size}:force_original_aspect_ratio=decrease,pad=${step.size}:${step.size}:(${step.size}-iw)/2:(${step.size}-ih)/2:color=0x00000000`,
+            '-vf', buildStickerFilter(step.size, step.fps, options?.crop),
             '-loop', '0',
             '-lossless', '0',
             '-qscale', String(step.qscale),
@@ -312,7 +358,9 @@ export async function videoToSticker(
 
     const maxDuration = config.maxStickerVideoDurationSec;
     const videoDuration = await getVideoDuration(inputPath);
-    const clipSeconds = Math.min(maxDuration, videoDuration || maxDuration);
+    const startSec = options?.startSec && options.startSec > 0 ? options.startSec : 0;
+    const available = videoDuration ? Math.max(1, videoDuration - startSec) : maxDuration;
+    const clipSeconds = Math.min(maxDuration, available);
 
     const finalBuffer = await encodeAnimatedWebpWithLadder(
       inputPath,
@@ -372,10 +420,12 @@ export async function videoToSoundSticker(
     // 1. Tentukan durasi klip maksimal (sesuai config, default maks 10 detik)
     const videoDuration = await getVideoDuration(inputPath);
     const maxAllowed = config.maxStickerVideoDurationSec;
-    const clipSeconds = Math.min(maxAllowed, videoDuration || maxAllowed);
+    const startSec = options?.startSec && options.startSec > 0 ? options.startSec : 0;
+    const available = videoDuration ? Math.max(1, videoDuration - startSec) : maxAllowed;
+    const clipSeconds = Math.min(maxAllowed, available);
 
     // 2. Ekstrak audio terlebih dahulu secara bersamaan
-    const audio = await videoToStickerAudio(inputPath, clipSeconds);
+    const audio = await videoToStickerAudio(inputPath, clipSeconds, startSec);
     const hasAudio = audio !== null;
 
     // 3. Pilih titik awal ladder berdasarkan durasi agar tidak membuang waktu di Termux

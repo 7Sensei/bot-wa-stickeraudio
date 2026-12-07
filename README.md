@@ -172,12 +172,15 @@ npm start
 
 | Perintah | Deskripsi | Contoh Penggunaan |
 |---|---|---|
-| `.s` / `.stiker` | Mengubah gambar/video/GIF/WebM/WebP menjadi stiker biasa | Kirim media/dokumen dengan caption `.s` atau balas dengan `.s` |
+| `.s` / `.stiker` | Mengubah gambar/video/GIF/WebM/WebP menjadi stiker biasa (bisa tambah waktu mulai, misal `.s 0:05`) | Kirim media/dokumen dengan caption `.s` atau balas dengan `.s` |
+| `.scrop` | Sama seperti `.s`, namun crop penuh 1:1 tanpa ruang kosong | Balas media dengan `.scrop` |
+| `.toimg` | Mengubah stiker statis kembali menjadi gambar PNG | Balas stiker dengan `.toimg` |
 | `.s Pack \| Author` | Stiker dengan nama pack & pembuat kustom | `.s Stiker Lucu \| Mas Sensei` |
 | `.som` / `.ss` | Mengubah video/GIF/dokumen WebM menjadi **stiker bersuara** | Balas video/WebM dengan `.som` atau `.ss` |
 | `.som Pack \| Author` | Stiker bersuara dengan pack & author kustom | `.som Lucu Banget \| Mas Sensei` |
-| `.audio` | Mengekstrak suara dari video menjadi MP3 | Balas pesan video dengan `.audio` |
-| `.vn` | Mengubah audio/video menjadi Voice Note WhatsApp | Balas pesan audio dengan `.vn` |
+| `.audio` / `.potong` | Mengekstrak audio MP3 (mendukung potong `<mulai> <durasi>` & efek) | `.potong 0:10 15` atau balas video dengan `.audio` |
+| `.vn` | Mengubah audio/video menjadi Voice Note (efek: `bass`, `chipmunk`, `lambat`, `robot`) | Balas pesan audio dengan `.vn` atau `.vn bass` |
+| `.status` / `.ping` | Menampilkan uptime, RAM, status antrean FFmpeg, dan sesi aktif | Ketik `.status` atau `.ping` |
 | `.menu` | Menampilkan panduan dan daftar perintah | Ketik `.menu` di obrolan |
 | `.id` | Menampilkan ID chat ini (untuk ALLOWED_CHATS) | Ketik `.id` di obrolan |
 | `.ivan` | Mengirim pertanyaan trivia acak; jawab langsung di chat (reply = tandai orang itu, batas waktu 180 dtk, maks 3 salah/orang) | Ketik `.ivan` lalu balas langsung di chat |

@@ -2,6 +2,22 @@ import ffmpeg from 'fluent-ffmpeg';
 import fs from 'fs/promises';
 import { writeTempFile, createTempFilePath, deleteTempFile } from '../utils/temp-file.js';
 import { logger } from '../utils/logger.js';
+import type { AudioEffect, AudioOptions } from './types.js';
+
+function getAudioEffectFilter(effect?: AudioEffect): string | null {
+  switch (effect) {
+    case 'bass':
+      return 'equalizer=f=90:width_type=h:width=100:g=10,acompressor';
+    case 'chipmunk':
+      return 'asetrate=44100*1.45,aresample=44100';
+    case 'lambat':
+      return 'asetrate=44100*0.8,aresample=44100,aecho=0.8:0.88:60:0.4';
+    case 'robot':
+      return 'aecho=0.8:0.88:8:0.7';
+    default:
+      return null;
+  }
+}
 
 /**
  * Memeriksa apakah file media memiliki stream audio menggunakan ffprobe
@@ -22,7 +38,10 @@ export async function hasAudioStream(filePath: string): Promise<boolean> {
 /**
  * Mengonversi video ke format audio MP3 menggunakan ffmpeg
  */
-export async function videoToMp3(input: Buffer | string): Promise<Buffer> {
+export async function videoToMp3(
+  input: Buffer | string,
+  options?: AudioOptions
+): Promise<Buffer> {
   let inputPath = '';
   let needDeleteInput = false;
   const outputPath = createTempFilePath('mp3');
@@ -35,15 +54,28 @@ export async function videoToMp3(input: Buffer | string): Promise<Buffer> {
       inputPath = input;
     }
 
+    const outOpts = [
+      '-vn',
+      '-acodec', 'libmp3lame',
+      '-b:a', '128k',
+      '-ar', '44100',
+      '-ac', '2',
+    ];
+    const effectFilter = getAudioEffectFilter(options?.effect);
+    if (effectFilter) {
+      outOpts.push('-af', effectFilter);
+    }
+
     await new Promise<void>((resolve, reject) => {
-      ffmpeg(inputPath)
-        .outputOptions([
-          '-vn',
-          '-acodec', 'libmp3lame',
-          '-b:a', '128k',
-          '-ar', '44100',
-          '-ac', '2',
-        ])
+      const cmd = ffmpeg(inputPath);
+      if (options?.startSec && options.startSec > 0) {
+        cmd.setStartTime(options.startSec);
+      }
+      if (options?.durationSec && options.durationSec > 0) {
+        cmd.duration(options.durationSec);
+      }
+      cmd
+        .outputOptions(outOpts)
         .output(outputPath)
         .on('end', () => resolve())
         .on('error', (err) => reject(err))
@@ -64,7 +96,10 @@ export async function videoToMp3(input: Buffer | string): Promise<Buffer> {
  * Mengonversi file audio/video menjadi format Voice Note (OGG Opus PTT)
  * Spesifikasi WhatsApp PTT: Ogg Opus, Mono (ac 1), 48kHz, bitrate 32-64kbps
  */
-export async function audioToVoiceNote(input: Buffer | string): Promise<Buffer> {
+export async function audioToVoiceNote(
+  input: Buffer | string,
+  options?: AudioOptions
+): Promise<Buffer> {
   let inputPath = '';
   let needDeleteInput = false;
   const outputPath = createTempFilePath('ogg');
@@ -77,16 +112,29 @@ export async function audioToVoiceNote(input: Buffer | string): Promise<Buffer> 
       inputPath = input;
     }
 
+    const outOpts = [
+      '-vn',
+      '-c:a', 'libopus',
+      '-b:a', '32k',
+      '-ar', '48000',
+      '-ac', '1',
+      '-f', 'ogg',
+    ];
+    const effectFilter = getAudioEffectFilter(options?.effect);
+    if (effectFilter) {
+      outOpts.push('-af', effectFilter);
+    }
+
     await new Promise<void>((resolve, reject) => {
-      ffmpeg(inputPath)
-        .outputOptions([
-          '-vn',
-          '-c:a', 'libopus',
-          '-b:a', '32k',
-          '-ar', '48000',
-          '-ac', '1',
-          '-f', 'ogg',
-        ])
+      const cmd = ffmpeg(inputPath);
+      if (options?.startSec && options.startSec > 0) {
+        cmd.setStartTime(options.startSec);
+      }
+      if (options?.durationSec && options.durationSec > 0) {
+        cmd.duration(options.durationSec);
+      }
+      cmd
+        .outputOptions(outOpts)
         .output(outputPath)
         .on('end', () => resolve())
         .on('error', (err) => reject(err))
@@ -113,7 +161,8 @@ export async function audioToVoiceNote(input: Buffer | string): Promise<Buffer> 
  */
 export async function videoToStickerAudio(
   input: Buffer | string,
-  seconds: number
+  seconds: number,
+  startSec = 0
 ): Promise<Buffer | null> {
   let inputPath = '';
   let needDeleteInput = false;
@@ -139,7 +188,11 @@ export async function videoToStickerAudio(
 
     // 2. Ekstrak audio menggunakan ffmpeg dengan filter fade dan volumedetect
     await new Promise<void>((resolve, reject) => {
-      ffmpeg(inputPath)
+      const cmd = ffmpeg(inputPath);
+      if (startSec > 0) {
+        cmd.setStartTime(startSec);
+      }
+      cmd
         .duration(seconds)
         .outputOptions([
           '-map', '0:a:0',

@@ -14,6 +14,7 @@ export interface StickerJobState {
   audio: Buffer | null;
   durationMs: number;
   notice: string | null;
+  isImageResult?: boolean;
   error: string | null;
   updatedAt: number;
 }
@@ -28,7 +29,12 @@ export interface StickerStoreState {
   setDone: (
     messageId: string,
     result: Buffer,
-    extra?: { audio?: Buffer | null; durationMs?: number; notice?: string | null }
+    extra?: {
+      audio?: Buffer | null;
+      durationMs?: number;
+      notice?: string | null;
+      isImageResult?: boolean;
+    }
   ) => void;
   setError: (messageId: string, error: string) => void;
   reset: (messageId: string) => void;
@@ -64,7 +70,12 @@ export function createStickerStore() {
     setDone: (
       messageId: string,
       result: Buffer,
-      extra?: { audio?: Buffer | null; durationMs?: number; notice?: string | null }
+      extra?: {
+        audio?: Buffer | null;
+        durationMs?: number;
+        notice?: string | null;
+        isImageResult?: boolean;
+      }
     ) => {
       set((state) => {
         const existing = state.jobs[messageId];
@@ -80,6 +91,7 @@ export function createStickerStore() {
               audio: extra?.audio ?? null,
               durationMs: extra?.durationMs ?? 0,
               notice: extra?.notice ?? null,
+              isImageResult: extra?.isImageResult ?? false,
               error: null,
               updatedAt: Date.now(),
             },

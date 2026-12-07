@@ -1,4 +1,6 @@
 import { config } from '../config/index.js';
+import { sessionStore } from '../stores/session.store.js';
+import { mediaQueue } from '../utils/queue.js';
 import { stickerViewModel, StickerViewModel } from './sticker.vm.js';
 import { audioViewModel, AudioViewModel } from './audio.vm.js';
 import { IvanViewModel } from './ivan.vm.js';
@@ -20,6 +22,31 @@ export class CommandRouter {
     private readonly ivanVM: IvanViewModel = new IvanViewModel()
   ) {}
   /**
+   * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
+   */
+  getStatusText(): string {
+    const uptimeSec = Math.floor(process.uptime());
+    const hrs = Math.floor(uptimeSec / 3600);
+    const mins = Math.floor((uptimeSec % 3600) / 60);
+    const secs = uptimeSec % 60;
+
+    const mem = process.memoryUsage();
+    const rssMB = (mem.rss / 1024 / 1024).toFixed(1);
+    const heapMB = (mem.heapUsed / 1024 / 1024).toFixed(1);
+
+    const sessions = Object.values(sessionStore.getState().sessions);
+    const connectedCount = sessions.filter((s) => s.status === 'connected').length;
+
+    return (
+      `📊 *STATUS BOT TERMUX*\n\n` +
+      `• *Uptime:* ${hrs}j ${mins}m ${secs}d\n` +
+      `• *RAM (RSS / Heap):* ${rssMB} MB / ${heapMB} MB\n` +
+      `• *Antrean FFmpeg:* ${mediaQueue.running ? 'sedang memproses' : 'kosong'} (${mediaQueue.pendingCount} menunggu)\n` +
+      `• *Sesi aktif:* ${connectedCount} / ${sessions.length} tersimpan`
+    );
+  }
+
+  /**
    * Menghasilkan teks bantuan menu perintah dalam bahasa Indonesia
    */
   getMenuText(): string {
@@ -29,17 +56,24 @@ export class CommandRouter {
       `_Dioptimalkan khusus untuk Termux (Android)_\n\n` +
       `📌 *Daftar Perintah:*\n` +
       `  • *${p}s* atau *${p}stiker*\n` +
-      `    Ubah gambar/video/GIF jadi stiker.\n` +
-      `    _Bisa tambah pack & author:_\n` +
-      `    \`${p}s Nama Pack | Nama Pembuat\`\n\n` +
+      `    Ubah gambar/video/GIF/WebM jadi stiker.\n` +
+      `    _Bisa tambah waktu mulai & pack/author:_\n` +
+      `    \`${p}s 0:05 Nama Pack | Nama Pembuat\`\n\n` +
+      `  • *${p}scrop*\n` +
+      `    Sama seperti ${p}s, tapi crop penuh 1:1 tanpa ruang kosong.\n\n` +
+      `  • *${p}toimg*\n` +
+      `    Ubah stiker statis kembali menjadi gambar PNG.\n\n` +
       `  • *${p}som* atau *${p}ss*\n` +
       `    Ubah video jadi stiker bersuara (sound sticker).\n` +
-      `    _Bisa tambah pack & author:_\n` +
-      `    \`${p}som Nama Pack | Nama Pembuat\`\n\n` +
-      `  • *${p}audio*\n` +
-      `    Ekstrak audio dari video menjadi file MP3.\n\n` +
+      `    _Bisa tambah waktu mulai & pack/author:_\n` +
+      `    \`${p}som 0:05 Nama Pack | Nama Pembuat\`\n\n` +
+      `  • *${p}audio* / *${p}potong*\n` +
+      `    Ekstrak audio MP3 (bisa tambah waktu mulai, durasi, & efek).\n` +
+      `    Contoh: \`${p}potong 0:10 15\` atau \`${p}audio bass\`\n\n` +
       `  • *${p}vn*\n` +
-      `    Ubah audio/video menjadi Voice Note (PTT) WhatsApp.\n\n` +
+      `    Ubah audio/video jadi Voice Note (efek: \`bass\`, \`chipmunk\`, \`lambat\`, \`robot\`).\n\n` +
+      `  • *${p}status* / *${p}ping*\n` +
+      `    Cek kondisi bot Termux (RAM, uptime, antrean, sesi aktif).\n\n` +
       `  • *${p}menu*\n` +
       `    Menampilkan pesan menu bantuan ini.\n\n` +
       `  • *${p}id*\n` +
@@ -84,7 +118,17 @@ export class CommandRouter {
         case 's':
         case 'stiker':
         case 'sticker':
-          await this.stickerVM.handleSticker(context);
+          await this.stickerVM.handleSticker(context, false);
+          return { handled: true };
+
+        case 'scrop':
+        case 'stikercrop':
+          await this.stickerVM.handleSticker(context, true);
+          return { handled: true };
+
+        case 'toimg':
+        case 'img':
+          await this.stickerVM.handleStickerToImage(context);
           return { handled: true };
 
         case 'som':
@@ -95,6 +139,8 @@ export class CommandRouter {
 
         case 'audio':
         case 'mp3':
+        case 'potong':
+        case 'trim':
           await this.audioVM.handleAudio(context, false);
           return { handled: true };
 
@@ -147,6 +193,14 @@ export class CommandRouter {
             menuText: res.text,
           };
         }
+
+        case 'status':
+        case 'ping':
+          return {
+            handled: true,
+            isMenu: true,
+            menuText: this.getStatusText(),
+          };
 
         default:
           return { handled: false };
