@@ -4,6 +4,7 @@ import { mediaQueue } from '../utils/queue.js';
 import { stickerViewModel, StickerViewModel } from './sticker.vm.js';
 import { audioViewModel, AudioViewModel } from './audio.vm.js';
 import { IvanViewModel } from './ivan.vm.js';
+import { TebakViewModel } from './tebak.vm.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
 
@@ -11,6 +12,7 @@ export interface RouteResult {
   handled: boolean;
   isMenu?: boolean;
   menuText?: string;
+  image?: Buffer;
   mentions?: string[];
 }
 
@@ -19,7 +21,8 @@ export class CommandRouter {
     private readonly stickerVM: StickerViewModel = stickerViewModel,
     private readonly audioVM: AudioViewModel = audioViewModel,
     private readonly log = defaultLogger,
-    private readonly ivanVM: IvanViewModel = new IvanViewModel()
+    private readonly ivanVM: IvanViewModel = new IvanViewModel(),
+    private readonly tebakVM: TebakViewModel = new TebakViewModel()
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -81,7 +84,11 @@ export class CommandRouter {
       `  • *${p}ivan*\n` +
       `    Kirim pertanyaan trivia acak; jawab langsung di chat (reply untuk menandai orang).\n\n` +
       `  • *${p}jawab*\n` +
-      `    Menyerah dan tampilkan jawaban pertanyaan ${p}ivan yang sedang aktif.\n\n` +
+      `    Menyerah dan tampilkan jawaban pertanyaan ${p}ivan atau ${p}tebak yang aktif.\n\n` +
+      `  • *${p}tebak* [level | list]\n` +
+      `    Main tebak gambar berlevel (ketik \`${p}tebak list\` untuk daftar level).\n\n` +
+      `  • *${p}petunjuk*\n` +
+      `    Minta petunjuk huruf untuk soal ${p}tebak yang sedang aktif.\n\n` +
       `⚙️ *Batasan Media:*\n` +
       `  • Gambar: Maksimal ${config.maxImageSizeMB}MB\n` +
       `  • Video: Maksimal ${config.maxVideoSizeMB}MB\n` +
@@ -201,6 +208,38 @@ export class CommandRouter {
             isMenu: true,
             menuText: this.getStatusText(),
           };
+
+        case 'tebak': {
+          const levelArg = context.args.length > 0 ? context.args.join(' ').trim() : undefined;
+          const res = await this.tebakVM.ask({
+            chatId: context.chatId,
+            levelArg,
+          });
+          if (!res) {
+            return { handled: true };
+          }
+          if ('image' in res) {
+            return {
+              handled: true,
+              image: res.image,
+              menuText: res.caption,
+            };
+          }
+          return {
+            handled: true,
+            isMenu: true,
+            menuText: res.text,
+          };
+        }
+
+        case 'petunjuk': {
+          const res = this.tebakVM.hint({ chatId: context.chatId });
+          return {
+            handled: true,
+            isMenu: true,
+            menuText: res.text,
+          };
+        }
 
         default:
           return { handled: false };

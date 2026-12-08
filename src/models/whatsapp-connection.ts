@@ -275,7 +275,14 @@ export function createWhatsAppConnection(
           };
 
           const result = await runtime.router.route(context);
-          if (result.isMenu && result.menuText) {
+          if (result.image) {
+            await runtime.whatsAppView.sendImage(
+              chatId,
+              result.image,
+              result.menuText || '',
+              messageId
+            );
+          } else if (result.isMenu && result.menuText) {
             await runtime.whatsAppView.sendMenu(
               chatId,
               result.menuText,

@@ -1,6 +1,10 @@
 import { config } from '../config/index.js';
-import { TRIVIA_ACCEPT } from '../data/trivia-accept.js';
-import { isCorrect, parseConfirm, wordCount, type AnswerSpec } from '../models/answer-matcher.js';
+import {
+  isCorrect,
+  isNearMatch,
+  parseConfirm,
+  wordCount,
+} from '../models/answer-matcher.js';
 import { QuestionRepository } from '../models/question.repository.js';
 
 export interface IvanAskResult {
@@ -21,7 +25,6 @@ export interface IvanRevealResult {
 export class IvanViewModel {
   constructor(
     private readonly repo: QuestionRepository = new QuestionRepository(),
-    private readonly acceptMap: Record<number, AnswerSpec> = TRIVIA_ACCEPT,
     private readonly maxWrongPerUser: number = config.ivanMaxWrongPerUser
   ) {}
 
@@ -70,7 +73,7 @@ export class IvanViewModel {
   /**
    * Mengevaluasi pesan teks biasa pada chatId:
    * (1) Konfirmasi menyerah milik pengirim yang sama (y/n/t)
-   * (2) Penilaian kandidat jawaban pertanyaan aktif
+   * (2) Penilaian kandidat jawaban pertanyaan aktif (trivia atau tebak gambar)
    */
   judge(params: { chatId: string; senderJid: string; text: string }): IvanJudgeResult | null {
     const { chatId, senderJid, text } = params;
@@ -85,7 +88,7 @@ export class IvanViewModel {
         const closed = this.repo.close(chatId);
         return {
           kind: 'giveup',
-          text: `💡 Jawabannya: ${closed?.answer ?? active.question.answer}`,
+          text: `💡 Jawabannya: ${closed?.answer ?? active.answer}`,
         };
       }
       if (confirm === 'no') {
@@ -105,17 +108,23 @@ export class IvanViewModel {
     }
 
     const words = wordCount(text);
-    if (words === 0 || words > 8) {
+    const maxWords =
+      active.kind === 'tebak' ? Math.max(8, wordCount(active.answer) + 4) : 8;
+    if (words === 0 || words > maxWords) {
       return null;
     }
 
-    const spec = this.acceptMap[active.question.id];
-    if (spec && isCorrect(text, spec)) {
+    const matched =
+      active.kind === 'tebak'
+        ? isCorrect(text, active.spec) || isNearMatch(text, active.spec)
+        : isCorrect(text, active.spec);
+
+    if (matched) {
       this.repo.close(chatId);
       const numberPart = senderJid.split('@')[0] || senderJid;
       return {
         kind: 'correct',
-        text: `✅ Benar, @${numberPart}! Jawabannya: ${active.question.answer}`,
+        text: `✅ Benar, @${numberPart}! Jawabannya: ${active.answer}`,
         mentions: [senderJid],
       };
     }

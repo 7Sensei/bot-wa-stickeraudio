@@ -8,6 +8,7 @@
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
     "start:all": "tsx src/main.ts --all",
+    "vault": "tsx scripts/tebak-vault.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": ["whatsapp-bot", "baileys", "termux", "ffmpeg", "sticker", "audio"],

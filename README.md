@@ -184,7 +184,61 @@ npm start
 | `.menu` | Menampilkan panduan dan daftar perintah | Ketik `.menu` di obrolan |
 | `.id` | Menampilkan ID chat ini (untuk ALLOWED_CHATS) | Ketik `.id` di obrolan |
 | `.ivan` | Mengirim pertanyaan trivia acak; jawab langsung di chat (reply = tandai orang itu, batas waktu 180 dtk, maks 3 salah/orang) | Ketik `.ivan` lalu balas langsung di chat |
-| `.jawab` | Menyerah dan melihat jawaban `.ivan` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
+| `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat) | `.tebak`, `.tebak 2`, `.tebak list` |
+| `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
+| `.jawab` | Menyerah dan melihat jawaban `.ivan` atau `.tebak` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
+
+---
+
+## 🖼️ Tebak Gambar Berlevel (`.tebak` & `.petunjuk`)
+
+Fitur `.tebak` memuat soal dari file terenkripsi (vault AES-256-GCM) di memori dan mengunduh gambar dari URL statis (misalnya GitHub Pages) dengan cache disk otomatis (`cache/tebak/`).
+
+### 1. Variabel `.env` yang Dibutuhkan
+```env
+TEBAK_VAULT_FILE=data/pkg.dat
+TEBAK_VAULT_PASSWORD=<isi_password_acak_anda>
+TEBAK_IMAGE_URL_TEMPLATE=https://<akun>.github.io/<repo>/level/{level}/{file}.webp
+TEBAK_IMAGE_CACHE_MB=50
+TEBAK_ANSWER_WINDOW_SEC=120
+```
+- `{level}` otomatis diganti nomor level, dan `{file}` diganti nama file soal **tanpa ekstensi**.
+- Template wajib diawali `https://` dan memuat `{file}`.
+
+### 2. Format JSON Soal
+Simpan file JSON asli di folder `secrets/` (yang sudah di-ignore Git). Format yang didukung:
+```json
+[
+  {
+    "level": 1,
+    "file": "1",
+    "jawaban": "Contoh Satu",
+    "kategori": "Benda",
+    "accept": ["contoh satu", "contoh 1"]
+  },
+  {
+    "level": 2,
+    "file": "2",
+    "jawaban": "Contoh Dua",
+    "kategori": "Kata",
+    "accept": ["contoh dua"]
+  }
+]
+```
+
+### 3. Mengelola Vault (`npm run vault`)
+```bash
+# Enkripsi secrets/tebak.json menjadi data/pkg.dat (password diminta secara tersembunyi)
+npm run vault -- encrypt secrets/tebak.json
+
+# Cek password dan jumlah soal valid di vault
+npm run vault -- check data/pkg.dat
+
+# Dekripsi vault kembali ke secrets/tebak.json
+npm run vault -- decrypt data/pkg.dat
+```
+> [!WARNING]
+> **Keamanan Vault**: Selalu gunakan password acak minimal 12 karakter (disarankan **20+ karakter**) dan pastikan file JSON mentah di `secrets/` **tidak pernah di-commit** ke Git.
 
 ---
 

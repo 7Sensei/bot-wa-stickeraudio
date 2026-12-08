@@ -1,11 +1,20 @@
 import { config } from '../config/index.js';
+import { TRIVIA_ACCEPT } from '../data/trivia-accept.js';
 import { TRIVIA_QUESTIONS, type TriviaQuestion } from '../data/trivia-questions.js';
+import type { AnswerSpec } from './answer-matcher.js';
 
-export interface ActiveQuestion {
-  question: TriviaQuestion;
+export type QuestionKind = 'trivia' | 'tebak';
+
+export interface ActivePrompt {
+  kind: QuestionKind;
+  id: string | number;
+  answer: string;
+  spec: AnswerSpec;
   startedAt: number;
+  expiresAt: number;
   targetJid?: string;
   wrongCounts: Map<string, number>;
+  hintsUsed: 0 | 1 | 2;
 }
 
 export interface PendingGiveUp {
@@ -14,15 +23,15 @@ export interface PendingGiveUp {
 }
 
 /**
- * Repositori pertanyaan trivia per chatId (disimpan di memori).
- * - Mengacak deck pertanyaan tanpa pengulangan sampai semua pertanyaan keluar.
- * - Menyimpan pertanyaan aktif per chatId beserta batas waktu dan hitungan salah per pengirim.
+ * Repositori state pertanyaan aktif per chatId (mendukung trivia .ivan dan tebak gambar .tebak).
+ * - Mengacak deck pertanyaan trivia tanpa pengulangan per chatId.
+ * - Menyimpan satu pertanyaan aktif per chatId beserta batas waktu dan hitungan salah per pengirim.
  * - Menyimpan status konfirmasi menyerah (.jawab) per chatId.
  * - Menerapkan jeda (cooldown) 5 detik per chatId untuk .ivan.
  */
 export class QuestionRepository {
   private decks = new Map<string, TriviaQuestion[]>();
-  private activeByChat = new Map<string, ActiveQuestion>();
+  private activeByChat = new Map<string, ActivePrompt>();
   private pendingGiveUpByChat = new Map<string, PendingGiveUp>();
   private lastAskTimeByChat = new Map<string, number>();
 
@@ -46,7 +55,7 @@ export class QuestionRepository {
   }
 
   /**
-   * Mengambil satu pertanyaan acak untuk chatId tertentu.
+   * Mengambil satu pertanyaan trivia acak untuk chatId tertentu.
    * Mengembalikan null jika sedang dalam masa jeda (cooldown).
    */
   drawQuestion(chatId: string): TriviaQuestion | null {
@@ -70,35 +79,78 @@ export class QuestionRepository {
   }
 
   /**
-   * Membuka pertanyaan aktif baru di chatId (menggantikan yang lama dan menghapus konfirmasi lama)
+   * Membuka pertanyaan aktif generik (trivia atau tebak gambar) di chatId
+   */
+  startActive(
+    chatId: string,
+    params: {
+      kind: QuestionKind;
+      id: string | number;
+      answer: string;
+      spec: AnswerSpec;
+      windowMs: number;
+      targetJid?: string;
+    }
+  ): void {
+    this.clearPendingGiveUp(chatId);
+    const startedAt = this.now();
+    this.activeByChat.set(chatId, {
+      kind: params.kind,
+      id: params.id,
+      answer: params.answer,
+      spec: params.spec,
+      startedAt,
+      expiresAt: startedAt + params.windowMs,
+      targetJid: params.targetJid,
+      wrongCounts: new Map(),
+      hintsUsed: 0,
+    });
+  }
+
+  /**
+   * Membuka pertanyaan aktif trivia di chatId (menggantikan yang lama dan menghapus konfirmasi lama)
    */
   startQuestion(
     chatId: string,
     question: TriviaQuestion,
     options?: { targetJid?: string }
   ): void {
-    this.clearPendingGiveUp(chatId);
-    this.activeByChat.set(chatId, {
-      question,
-      startedAt: this.now(),
+    this.startActive(chatId, {
+      kind: 'trivia',
+      id: question.id,
+      answer: question.answer,
+      spec: TRIVIA_ACCEPT[question.id] ?? { accept: [question.answer] },
+      windowMs: this.answerWindowMs,
       targetJid: options?.targetJid,
-      wrongCounts: new Map(),
     });
   }
 
   /**
    * Mengambil pertanyaan aktif untuk chatId; mengembalikan null jika belum ada atau kedaluwarsa
    */
-  getActive(chatId: string, currentTime = this.now()): ActiveQuestion | null {
+  getActive(chatId: string, currentTime = this.now()): ActivePrompt | null {
     const active = this.activeByChat.get(chatId);
     if (!active) return null;
 
-    if (currentTime - active.startedAt > this.answerWindowMs) {
+    if (currentTime > active.expiresAt) {
       this.activeByChat.delete(chatId);
       this.clearPendingGiveUp(chatId);
       return null;
     }
     return active;
+  }
+
+  /**
+   * Menaikkan jumlah petunjuk tebak gambar (1 lalu 2); null jika tidak ada tebak gambar aktif atau sudah habis
+   */
+  incrementHint(chatId: string): 1 | 2 | null {
+    const active = this.getActive(chatId);
+    if (!active || active.kind !== 'tebak') return null;
+    if (active.hintsUsed >= 2) return null;
+
+    const next = (active.hintsUsed + 1) as 1 | 2;
+    active.hintsUsed = next;
+    return next;
   }
 
   /**
@@ -142,11 +194,11 @@ export class QuestionRepository {
   /**
    * Menutup pertanyaan aktif di chatId (sekaligus menghapus konfirmasi yang menunggu)
    */
-  close(chatId: string): TriviaQuestion | null {
+  close(chatId: string): ActivePrompt | null {
     const active = this.getActive(chatId);
     this.activeByChat.delete(chatId);
     this.clearPendingGiveUp(chatId);
-    return active?.question ?? null;
+    return active;
   }
 
   /**

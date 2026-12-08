@@ -26,6 +26,11 @@ export interface BotConfig {
   ivanAnswerWindowSec: number;
   ivanMaxWrongPerUser: number;
   ivanConfirmWindowSec: number;
+  tebakVaultFile: string;
+  readonly tebakVaultPassword: string;
+  tebakImageUrlTemplate: string;
+  tebakImageCacheMB: number;
+  tebakAnswerWindowSec: number;
 }
 
 export const config: BotConfig = {
@@ -48,4 +53,17 @@ export const config: BotConfig = {
   ivanAnswerWindowSec: Number(process.env.IVAN_ANSWER_WINDOW_SEC) || 180,
   ivanMaxWrongPerUser: Number(process.env.IVAN_MAX_WRONG_PER_USER) || 3,
   ivanConfirmWindowSec: Number(process.env.IVAN_CONFIRM_WINDOW_SEC) || 30,
+  tebakVaultFile: path.resolve(process.cwd(), process.env.TEBAK_VAULT_FILE || 'data/pkg.dat'),
+  tebakVaultPassword: '',
+  tebakImageUrlTemplate: (process.env.TEBAK_IMAGE_URL_TEMPLATE || '').trim(),
+  tebakImageCacheMB: Number(process.env.TEBAK_IMAGE_CACHE_MB) || 50,
+  tebakAnswerWindowSec: Number(process.env.TEBAK_ANSWER_WINDOW_SEC) || 120,
 };
+
+// Simpan password vault sebagai properti non-enumerable agar tidak pernah ikut tercetak saat config di-log/JSON.stringify
+Object.defineProperty(config, 'tebakVaultPassword', {
+  value: process.env.TEBAK_VAULT_PASSWORD || '',
+  enumerable: false,
+  writable: false,
+  configurable: false,
+});

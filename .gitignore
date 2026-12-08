@@ -19,6 +19,10 @@ baileys_auth_info/
 temp/
 *.tmp
 
+# Data rahasia & cache gambar tebak gambar
+secrets/
+cache/
+
 # Logs
 logs/
 *.log

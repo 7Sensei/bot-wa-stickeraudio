@@ -1,12 +1,15 @@
 import { createStickerStore } from '../stores/sticker.store.js';
 import { createAudioStore } from '../stores/audio.store.js';
 import { QuestionRepository } from '../models/question.repository.js';
+import { TebakRepository } from '../models/tebak.repository.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { AudioViewModel } from '../viewmodels/audio.vm.js';
 import { IvanViewModel } from '../viewmodels/ivan.vm.js';
+import { TebakViewModel } from '../viewmodels/tebak.vm.js';
 import { CommandRouter } from '../viewmodels/router.js';
 import { WhatsAppView, type WASocket } from './whatsapp.view.js';
 import { logger as defaultLogger } from '../utils/logger.js';
+import { config } from '../config/index.js';
 
 export interface SessionRuntime {
   sessionId: string;
@@ -29,10 +32,12 @@ export function createSessionRuntime(
   const stStore = createStickerStore();
   const auStore = createAudioStore();
   const questionRepo = new QuestionRepository();
+  const tebakRepo = new TebakRepository();
   const stickerVM = new StickerViewModel(stStore, log);
   const audioVM = new AudioViewModel(auStore, log);
   const ivanVM = new IvanViewModel(questionRepo);
-  const router = new CommandRouter(stickerVM, audioVM, log, ivanVM);
+  const tebakVM = new TebakViewModel(tebakRepo, questionRepo, config.tebakAnswerWindowSec * 1000, log);
+  const router = new CommandRouter(stickerVM, audioVM, log, ivanVM, tebakVM);
   const whatsAppView = new WhatsAppView(stStore, auStore, log);
 
   return {

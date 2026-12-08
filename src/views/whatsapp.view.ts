@@ -358,6 +358,27 @@ export class WhatsAppView {
       }
     }
   }
+
+  /**
+   * Mengirim pesan gambar dengan caption dan quoted asli dari cache
+   */
+  async sendImage(
+    chatId: string,
+    image: Buffer,
+    caption: string,
+    messageId?: string
+  ): Promise<void> {
+    if (!this.sock) return;
+    try {
+      await this.sendMessageWithQuotedFallback(chatId, { image, caption }, messageId);
+    } catch (error) {
+      this.log.error({ err: error, chatId }, 'Gagal mengirim gambar ke WhatsApp');
+    } finally {
+      if (messageId) {
+        this.forgetMessage(chatId, messageId);
+      }
+    }
+  }
 }
 
 export const whatsAppView = new WhatsAppView();
