@@ -229,6 +229,21 @@ export function createWhatsAppConnection(
             if (config.allowedChats.length > 0 && !config.allowedChats.includes(chatId)) {
               continue;
             }
+            const gameJudgement = runtime.gameVM.judgeText({
+              chatId,
+              senderJid: senderId,
+              text: rawText,
+            });
+            if (gameJudgement) {
+              runtime.whatsAppView.rememberMessage(msg);
+              await runtime.whatsAppView.sendMenu(
+                chatId,
+                gameJudgement.text,
+                messageId,
+                gameJudgement.mentions
+              );
+              continue;
+            }
             const judgement = runtime.ivanVM.judge({
               chatId,
               senderJid: senderId,

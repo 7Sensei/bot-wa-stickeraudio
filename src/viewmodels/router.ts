@@ -7,6 +7,7 @@ import { IvanViewModel } from './ivan.vm.js';
 import { TebakViewModel } from './tebak.vm.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
+import { GameViewModel } from './game.vm.js';
 
 export interface RouteResult {
   handled: boolean;
@@ -22,7 +23,8 @@ export class CommandRouter {
     private readonly audioVM: AudioViewModel = audioViewModel,
     private readonly log = defaultLogger,
     private readonly ivanVM: IvanViewModel = new IvanViewModel(),
-    private readonly tebakVM: TebakViewModel = new TebakViewModel()
+    private readonly tebakVM: TebakViewModel = new TebakViewModel(),
+    private readonly gameVM: GameViewModel = new GameViewModel()
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -89,6 +91,14 @@ export class CommandRouter {
       `    Main tebak gambar berlevel (ketik \`${p}tebak list\` untuk daftar level).\n\n` +
       `  • *${p}petunjuk*\n` +
       `    Minta petunjuk huruf untuk soal ${p}tebak yang sedang aktif.\n\n` +
+      `  • *${p}ttt* / *${p}tictactoe*\n` +
+      `    Tic-Tac-Toe untuk dua pemain. Balas angka 1-9 untuk bermain.\n\n` +
+      `  • *${p}hangman*\n` +
+      `    Tebak kata huruf per huruf langsung di chat.\n\n` +
+      `  • *${p}bomb* / *${p}bom*\n` +
+      `    Pilih kotak 1-9 dan hindari bom.\n\n` +
+      `  • *${p}trivia* / *${p}answer*\n` +
+      `    Mulai atau jawab trivia menggunakan bank pertanyaan lokal.\n\n` +
       `⚙️ *Batasan Media:*\n` +
       `  • Gambar: Maksimal ${config.maxImageSizeMB}MB\n` +
       `  • Video: Maksimal ${config.maxVideoSizeMB}MB\n` +
@@ -238,6 +248,85 @@ export class CommandRouter {
             handled: true,
             isMenu: true,
             menuText: res.text,
+          };
+        }
+
+        case 'ttt':
+        case 'tictactoe':
+          return {
+            handled: true,
+            isMenu: true,
+            menuText: this.gameVM.tictactoe({
+              chatId: context.chatId,
+              senderJid: context.senderId,
+            }).text,
+          };
+
+        case 'hangman':
+          return {
+            handled: true,
+            isMenu: true,
+            menuText: this.gameVM.hangman({ chatId: context.chatId }).text,
+          };
+
+        case 'guess':
+        case 'tebak-huruf': {
+          const letter = context.args[0] || '';
+          const res = this.gameVM.guessHangman({
+            chatId: context.chatId,
+            letter,
+          });
+          return {
+            handled: true,
+            isMenu: true,
+            menuText: res?.text || 'Belum ada game Hangman aktif. Ketik .hangman untuk memulai.',
+          };
+        }
+
+        case 'bomb':
+        case 'bom':
+          return {
+            handled: true,
+            isMenu: true,
+            menuText: this.gameVM.bomb({
+              chatId: context.chatId,
+              senderJid: context.senderId,
+            }).text,
+          };
+
+        case 'trivia': {
+          const res = this.ivanVM.ask({
+            chatId: context.chatId,
+            quotedParticipant: context.quotedParticipant,
+          });
+          return {
+            handled: true,
+            isMenu: true,
+            menuText: res?.text || 'Trivia masih dalam masa jeda. Coba beberapa saat lagi.',
+            mentions: res?.mentions.length ? res.mentions : undefined,
+          };
+        }
+
+        case 'answer':
+        case 'jawaban': {
+          const text = context.args.join(' ').trim();
+          if (!text) {
+            return {
+              handled: true,
+              isMenu: true,
+              menuText: 'Gunakan .answer <jawaban>.',
+            };
+          }
+          const res = this.ivanVM.judge({
+            chatId: context.chatId,
+            senderJid: context.senderId,
+            text,
+          });
+          return {
+            handled: true,
+            isMenu: true,
+            menuText: res?.text || 'Jawaban tidak aktif atau format tidak dikenali.',
+            mentions: res?.mentions,
           };
         }
 

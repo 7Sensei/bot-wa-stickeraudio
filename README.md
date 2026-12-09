@@ -187,6 +187,10 @@ npm start
 | `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat) | `.tebak`, `.tebak 2`, `.tebak list` |
 | `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
 | `.jawab` | Menyerah dan melihat jawaban `.ivan` atau `.tebak` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
+| `.ttt` / `.tictactoe` | Memulai atau bergabung ke game Tic-Tac-Toe (balas angka 1-9 untuk bermain) | `.ttt` |
+| `.hangman` | Memulai game Hangman dan menebak satu huruf langsung di chat | `.hangman` |
+| `.bomb` / `.bom` | Memulai game bom 3x3; pilih kotak 1-9 tanpa menyentuh bom | `.bomb` |
+| `.trivia` / `.answer` | Memulai trivia lokal atau menjawab dengan `.answer <jawaban>` | `.trivia` |
 
 ---
 
@@ -287,3 +291,4 @@ TypeScript 7.x menggunakan binary native yang tidak tersedia untuk Android ARM64
 
 - Kode bot WhatsApp ini dirilis di bawah lisensi **MIT**.
 - Fitur stiker bersuara (Sound Sticker wrapper, sidecar encoder, dan struktur protobuf) diadaptasi dari proyek sumber terbuka [coelhobugado/whatsapp-figurinhas-com-som](https://github.com/coelhobugado/whatsapp-figurinhas-com-som) yang dirilis di bawah lisensi MIT.
+- Konsep command game (Tic-Tac-Toe, Hangman, Bomb, dan Trivia) diadaptasi secara implementasi ulang dari [CodeWithTayyab96/Optimus-Bot](https://github.com/CodeWithTayyab96/Optimus-Bot), yang dirilis di bawah lisensi ISC.

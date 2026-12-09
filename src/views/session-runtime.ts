@@ -6,6 +6,7 @@ import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { AudioViewModel } from '../viewmodels/audio.vm.js';
 import { IvanViewModel } from '../viewmodels/ivan.vm.js';
 import { TebakViewModel } from '../viewmodels/tebak.vm.js';
+import { GameViewModel } from '../viewmodels/game.vm.js';
 import { CommandRouter } from '../viewmodels/router.js';
 import { WhatsAppView, type WASocket } from './whatsapp.view.js';
 import { logger as defaultLogger } from '../utils/logger.js';
@@ -15,6 +16,7 @@ export interface SessionRuntime {
   sessionId: string;
   router: CommandRouter;
   ivanVM: IvanViewModel;
+  gameVM: GameViewModel;
   whatsAppView: WhatsAppView;
   bindSocket: (sock: WASocket) => void;
   dispose: () => void;
@@ -37,13 +39,15 @@ export function createSessionRuntime(
   const audioVM = new AudioViewModel(auStore, log);
   const ivanVM = new IvanViewModel(questionRepo);
   const tebakVM = new TebakViewModel(tebakRepo, questionRepo, config.tebakAnswerWindowSec * 1000, log);
-  const router = new CommandRouter(stickerVM, audioVM, log, ivanVM, tebakVM);
+  const gameVM = new GameViewModel();
+  const router = new CommandRouter(stickerVM, audioVM, log, ivanVM, tebakVM, gameVM);
   const whatsAppView = new WhatsAppView(stStore, auStore, log);
 
   return {
     sessionId,
     router,
     ivanVM,
+    gameVM,
     whatsAppView,
     bindSocket: (sock: WASocket) => whatsAppView.bindSocket(sock),
     dispose: () => whatsAppView.dispose(),
