@@ -42,6 +42,13 @@ export function createSessionRuntime(
   const gameVM = new GameViewModel();
   const router = new CommandRouter(stickerVM, audioVM, log, ivanVM, tebakVM, gameVM);
   const whatsAppView = new WhatsAppView(stStore, auStore, log);
+  questionRepo.setExpirationHandler(({ chatId, kind }) => {
+    const text =
+      kind === 'trivia'
+        ? 'Pertanyaan ini sudah ditutup'
+        : 'Tebak gambar ini sudah ditutup';
+    void whatsAppView.sendMenu(chatId, text);
+  });
 
   return {
     sessionId,
@@ -50,6 +57,9 @@ export function createSessionRuntime(
     gameVM,
     whatsAppView,
     bindSocket: (sock: WASocket) => whatsAppView.bindSocket(sock),
-    dispose: () => whatsAppView.dispose(),
+    dispose: () => {
+      questionRepo.dispose();
+      whatsAppView.dispose();
+    },
   };
 }

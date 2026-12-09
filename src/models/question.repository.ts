@@ -22,6 +22,11 @@ export interface PendingGiveUp {
   expiresAt: number;
 }
 
+export interface PromptExpiration {
+  chatId: string;
+  kind: QuestionKind;
+}
+
 /**
  * Repositori state pertanyaan aktif per chatId (mendukung trivia .ivan dan tebak gambar .tebak).
  * - Mengacak deck pertanyaan trivia tanpa pengulangan per chatId.
@@ -34,6 +39,8 @@ export class QuestionRepository {
   private activeByChat = new Map<string, ActivePrompt>();
   private pendingGiveUpByChat = new Map<string, PendingGiveUp>();
   private lastAskTimeByChat = new Map<string, number>();
+  private expirationTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private onPromptExpired?: (event: PromptExpiration) => void;
 
   constructor(
     private readonly questions: TriviaQuestion[] = TRIVIA_QUESTIONS,
@@ -42,6 +49,47 @@ export class QuestionRepository {
     private readonly answerWindowMs = config.ivanAnswerWindowSec * 1000,
     private readonly confirmWindowMs = config.ivanConfirmWindowSec * 1000
   ) {}
+
+  setExpirationHandler(handler: (event: PromptExpiration) => void): void {
+    this.onPromptExpired = handler;
+    for (const [chatId, active] of this.activeByChat) {
+      this.scheduleExpiration(chatId, active);
+    }
+  }
+
+  dispose(): void {
+    for (const timer of this.expirationTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.expirationTimers.clear();
+    this.activeByChat.clear();
+    this.pendingGiveUpByChat.clear();
+    this.onPromptExpired = undefined;
+  }
+
+  private clearExpirationTimer(chatId: string): void {
+    const timer = this.expirationTimers.get(chatId);
+    if (timer) clearTimeout(timer);
+    this.expirationTimers.delete(chatId);
+  }
+
+  private scheduleExpiration(chatId: string, active: ActivePrompt): void {
+    this.clearExpirationTimer(chatId);
+    if (!this.onPromptExpired) return;
+
+    const timer = setTimeout(() => {
+      this.expirePrompt(chatId, active);
+    }, Math.max(0, active.expiresAt - this.now()));
+    this.expirationTimers.set(chatId, timer);
+  }
+
+  private expirePrompt(chatId: string, expected: ActivePrompt): void {
+    if (this.activeByChat.get(chatId) !== expected) return;
+    this.activeByChat.delete(chatId);
+    this.clearExpirationTimer(chatId);
+    this.clearPendingGiveUp(chatId);
+    this.onPromptExpired?.({ chatId, kind: expected.kind });
+  }
 
   private shuffleQuestions(): TriviaQuestion[] {
     const copy = [...this.questions];
@@ -93,8 +141,9 @@ export class QuestionRepository {
     }
   ): void {
     this.clearPendingGiveUp(chatId);
+    this.clearExpirationTimer(chatId);
     const startedAt = this.now();
-    this.activeByChat.set(chatId, {
+    const active: ActivePrompt = {
       kind: params.kind,
       id: params.id,
       answer: params.answer,
@@ -104,7 +153,9 @@ export class QuestionRepository {
       targetJid: params.targetJid,
       wrongCounts: new Map(),
       hintsUsed: 0,
-    });
+    };
+    this.activeByChat.set(chatId, active);
+    this.scheduleExpiration(chatId, active);
   }
 
   /**
@@ -132,9 +183,8 @@ export class QuestionRepository {
     const active = this.activeByChat.get(chatId);
     if (!active) return null;
 
-    if (currentTime > active.expiresAt) {
-      this.activeByChat.delete(chatId);
-      this.clearPendingGiveUp(chatId);
+    if (currentTime >= active.expiresAt) {
+      this.expirePrompt(chatId, active);
       return null;
     }
     return active;
@@ -197,6 +247,7 @@ export class QuestionRepository {
   close(chatId: string): ActivePrompt | null {
     const active = this.getActive(chatId);
     this.activeByChat.delete(chatId);
+    this.clearExpirationTimer(chatId);
     this.clearPendingGiveUp(chatId);
     return active;
   }

@@ -183,8 +183,8 @@ npm start
 | `.status` / `.ping` | Menampilkan uptime, RAM, status antrean FFmpeg, dan sesi aktif | Ketik `.status` atau `.ping` |
 | `.menu` | Menampilkan panduan dan daftar perintah | Ketik `.menu` di obrolan |
 | `.id` | Menampilkan ID chat ini (untuk ALLOWED_CHATS) | Ketik `.id` di obrolan |
-| `.ivan` | Mengirim pertanyaan trivia acak; jawab langsung di chat (reply = tandai orang itu, batas waktu 180 dtk, maks 3 salah/orang) | Ketik `.ivan` lalu balas langsung di chat |
-| `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat) | `.tebak`, `.tebak 2`, `.tebak list` |
+| `.ivan` | Mengirim pertanyaan trivia acak; jawab langsung di chat (reply = tandai orang itu, batas waktu 180 dtk, maks 3 salah/orang). Saat waktu habis, bot memberi tahu pertanyaan sudah ditutup | Ketik `.ivan` lalu balas langsung di chat |
+| `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat). Saat waktu habis, bot memberi tahu tebak gambar sudah ditutup | `.tebak`, `.tebak 2`, `.tebak list` |
 | `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
 | `.jawab` | Menyerah dan melihat jawaban `.ivan` atau `.tebak` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
 | `.ttt` / `.tictactoe` | Memulai atau bergabung ke game Tic-Tac-Toe (balas angka 1-9 untuk bermain) | `.ttt` |

@@ -10,7 +10,7 @@
     "start:all": "tsx src/main.ts --all",
     "vault": "tsx scripts/tebak-vault.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/models/game.repository.test.ts"
+    "test": "tsx --test src/models/game.repository.test.ts src/models/question.repository.test.ts"
   },
   "keywords": ["whatsapp-bot", "baileys", "termux", "ffmpeg", "sticker", "audio"],
   "author": "",
