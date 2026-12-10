@@ -22,6 +22,7 @@ temp/
 # Data rahasia & cache gambar tebak gambar
 secrets/
 cache/
+data/settings.db*
 
 # Logs
 logs/

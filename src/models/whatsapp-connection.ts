@@ -11,11 +11,13 @@ import {
   extractMessageText,
   extractMediaInfo,
   extractQuotedParticipant,
+  extractMentionedJids,
   type ParsedCommand,
 } from '../utils/message-extractor.js';
 import { createSessionRuntime, type SessionRuntime } from '../views/session-runtime.js';
 import { resolveSessionDir } from './session.repository.js';
 import type { SessionStatus } from '../stores/session.store.js';
+import { normalizeSettingsJid } from './settings.repository.js';
 
 export interface WhatsAppConnectionOptions {
   sessionId: string;
@@ -118,6 +120,29 @@ export function createWhatsAppConnection(
 
     sock.ev.on('creds.update', saveCreds);
     runtime.bindSocket(sock);
+    const connectionSock = sock;
+    const connectionRuntime = runtime;
+
+    connectionSock.ev.on('group-participants.update', async (update) => {
+      if (
+        stopped ||
+        runtime !== connectionRuntime ||
+        (update.action !== 'add' && update.action !== 'remove')
+      ) return;
+      try {
+        if (!await connectionRuntime.settingsVM.isWelcomeEnabled(update.id)) return;
+        const metadata = await connectionSock.groupMetadata(update.id);
+        for (const participant of update.participants) {
+          const number = participant.id;
+          const text = update.action === 'add'
+            ? `👋 Selamat datang @${number.split('@')[0]} di *${metadata.subject}*!`
+            : `👋 @${number.split('@')[0]} telah meninggalkan *${metadata.subject}*.`;
+          await connectionSock.sendMessage(update.id, { text, mentions: [number] });
+        }
+      } catch (err) {
+        log.error({ err, groupId: update.id, action: update.action }, 'Gagal mengirim pesan welcome/goodbye');
+      }
+    });
 
     // Alur Pairing Code jika belum terdaftar
     if (!sock.authState.creds.registered) {
@@ -220,7 +245,10 @@ export function createWhatsAppConnection(
         try {
           const rawText = extractMessageText(msg.message);
           const chatId = msg.key.remoteJid || '';
-          const senderId = msg.key.participant ?? msg.key.remoteJid ?? '';
+          const senderId = msg.key.participantAlt ?? msg.key.participant ?? msg.key.remoteJid ?? '';
+          const alternateSenderId = msg.key.participantAlt
+            ? msg.key.participant ?? undefined
+            : undefined;
           const messageId = msg.key.id || '';
 
           // Jalur pesan teks biasa (bukan perintah): nilai sebagai kandidat jawaban .ivan jika aktif
@@ -274,9 +302,71 @@ export function createWhatsAppConnection(
             continue;
           }
 
+          let access;
+          try {
+            access = await runtime.settingsVM.canUseCommands(
+              senderId,
+              alternateSenderId,
+              rawCommand
+            );
+          } catch (err) {
+            log.error({ err, chatId, senderId, command: rawCommand }, 'Gagal memeriksa izin command dari database');
+            await runtime.whatsAppView.sendMenu(
+              chatId,
+              '❌ Pengaturan bot tidak dapat dibaca dari database. Perintah tidak dijalankan.',
+              messageId
+            );
+            continue;
+          }
+          if (!access.allowed) {
+            log.debug({ chatId, senderId, command: rawCommand, reason: access.reason }, 'Perintah diabaikan oleh kebijakan akses');
+            let denialMessage: string;
+            switch (access.reason) {
+              case 'banned':
+                denialMessage = '❌ Anda tidak diizinkan menggunakan perintah bot.';
+                break;
+              case 'private':
+                denialMessage = '🔒 Bot sedang dalam mode private; hanya owner dan moderator yang dapat menggunakan perintah.';
+                break;
+              case 'self':
+                denialMessage = '🔒 Bot sedang dalam mode self; hanya owner yang dapat menggunakan perintah.';
+                break;
+              default:
+                denialMessage = '';
+            }
+            if (denialMessage) {
+              await runtime.whatsAppView.sendMenu(chatId, denialMessage, messageId);
+            }
+            continue;
+          }
+
+          const isGroup = chatId.endsWith('@g.us');
+          let isGroupAdmin = false;
+          if (isGroup && rawCommand === 'welcome') {
+            try {
+              const metadata = await sock!.groupMetadata(chatId);
+              const senderIds = [senderId, alternateSenderId]
+                .filter((jid): jid is string => Boolean(jid))
+                .map(normalizeSettingsJid);
+              isGroupAdmin = metadata.participants.some((participant) =>
+                (participant.admin === 'admin' || participant.admin === 'superadmin') &&
+                senderIds.includes(normalizeSettingsJid(participant.id))
+              );
+            } catch (err) {
+              log.error({ err, chatId, senderId }, 'Gagal memverifikasi admin grup');
+              await runtime.whatsAppView.sendMenu(
+                chatId,
+                '❌ Admin grup tidak dapat diverifikasi. Coba perintah ini lagi.',
+                messageId
+              );
+              continue;
+            }
+          }
+
           runtime.whatsAppView.rememberMessage(msg);
           const media = extractMediaInfo(msg);
           const quotedParticipant = extractQuotedParticipant(msg.message);
+          const mentionedJids = extractMentionedJids(msg.message);
 
           const context: ParsedCommand = {
             chatId,
@@ -286,6 +376,10 @@ export function createWhatsAppConnection(
             args: [],
             rawText,
             quotedParticipant,
+            mentionedJids,
+            alternateSenderId,
+            isGroup,
+            isGroupAdmin,
             media,
           };
 

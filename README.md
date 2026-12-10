@@ -43,6 +43,8 @@ Bot WhatsApp otomatis untuk pembuatan stiker (gambar, video, GIF, dan stiker ber
 
 ## 📱 Panduan Pemasangan Cepat di Termux (Android)
 
+Gunakan Node.js **20.19.0 atau lebih baru**.
+
 Cara termudah memasang dan menjalankan bot di Termux adalah menggunakan skrip otomatis `setup-termux.sh`:
 
 ### 1. Unduh Proyek dari GitHub & Jalankan Skrip Setup
@@ -72,6 +74,7 @@ Buka dan edit file `.env`:
 nano .env
 ```
 Ubah nilai `BOT_PHONE_NUMBER` dengan nomor WhatsApp bot Anda (diawali kode negara tanpa `+` atau spasi, contoh: `6281234567890`).
+Isi `BOT_OWNER_JIDS` dengan JID owner yang dipisahkan koma (contoh: `6281234567890@s.whatsapp.net`). Pengaturan persisten disimpan otomatis ke file SQLite lokal; tidak perlu menyiapkan server database.
 
 Simpan perubahan di nano:
 - Tekan `Ctrl + O`, lalu `Enter`
@@ -87,6 +90,12 @@ Saat `npm start` dijalankan, bot akan menampilkan **menu interaktif bernomor**:
 1. **Hubungkan perangkat WhatsApp baru**: Masukkan nama sesi (huruf kecil/angka/`-`/`_`) dan nomor WhatsApp bot untuk mendapatkan kode pairing 8 digit.
 2. **Sesi tersimpan**: Jalankan ulang sesi (`<nomor>`), hentikan sesi aktif tanpa menghapus data (`x<nomor>`), atau hapus sesi secara permanen (`h<nomor>`).
 3. **Keluar**: Hentikan semua sesi dengan rapi.
+
+### Penyimpanan SQLite
+
+Ban, daftar moderator, mode bot, dan status welcome per grup disimpan di `data/settings.db`. SQLite berjalan di dalam proses bot, sehingga tidak perlu Docker, MongoDB, atau koneksi internet untuk mengakses database. Data tetap ada setelah bot dimulai ulang.
+
+Untuk backup, hentikan bot lalu salin `data/settings.db` ke lokasi aman. Path dapat diubah dengan `SETTINGS_DB_PATH` di `.env`. File database dan file sementara terkait sudah dikecualikan dari Git. Jika sebelumnya memakai MongoDB, datanya tidak otomatis dipindahkan; konfigurasi baru akan mulai dengan database SQLite lokal.
 
 ---
 
@@ -191,6 +200,12 @@ npm start
 | `.hangman` | Memulai game Hangman dan menebak satu huruf langsung di chat | `.hangman` |
 | `.bomb` / `.bom` | Memulai game bom 3x3; pilih kotak 1-9 tanpa menyentuh bom | `.bomb` |
 | `.trivia` / `.answer` | Memulai trivia lokal atau menjawab dengan `.answer <jawaban>` | `.trivia` |
+| `.ban` / `.unban` | Ban atau buka ban pengguna (owner/mod; tag atau balas pengguna) | `.ban @pengguna` |
+| `.mod add` / `.mod remove` | Menambah atau menghapus moderator bot (khusus owner) | `.mod add @pengguna` |
+| `.mode public/private/self` | Mengatur akses command: semua pengguna, owner/mod, atau owner saja | `.mode private` |
+| `.welcome on/off` | Mengaktifkan atau menonaktifkan pesan welcome/goodbye grup (admin grup atau owner/mod) | `.welcome on` |
+
+Ban, daftar moderator, mode bot, dan status welcome per grup disimpan di SQLite dan bertahan setelah restart. Path database default adalah `data/settings.db`; atur `SETTINGS_DB_PATH` dan `BOT_OWNER_JIDS` di `.env` bila perlu. Mode default adalah `public`; chatbot AI tidak termasuk dalam fitur yang diambil.
 
 ---
 
@@ -292,3 +307,4 @@ TypeScript 7.x menggunakan binary native yang tidak tersedia untuk Android ARM64
 - Kode bot WhatsApp ini dirilis di bawah lisensi **MIT**.
 - Fitur stiker bersuara (Sound Sticker wrapper, sidecar encoder, dan struktur protobuf) diadaptasi dari proyek sumber terbuka [coelhobugado/whatsapp-figurinhas-com-som](https://github.com/coelhobugado/whatsapp-figurinhas-com-som) yang dirilis di bawah lisensi MIT.
 - Konsep command game (Tic-Tac-Toe, Hangman, Bomb, dan Trivia) diadaptasi secara implementasi ulang dari [CodeWithTayyab96/Optimus-Bot](https://github.com/CodeWithTayyab96/Optimus-Bot), yang dirilis di bawah lisensi ISC.
+- Konsep persistensi konfigurasi bot terinspirasi dari [FantoX/Atlas-MD](https://github.com/FantoX/Atlas-MD) yang dirilis di bawah lisensi MIT.

@@ -17,6 +17,10 @@ export interface ParsedCommand {
   args: string[];
   rawText: string;
   quotedParticipant?: string;
+  alternateSenderId?: string;
+  mentionedJids?: string[];
+  isGroup?: boolean;
+  isGroupAdmin?: boolean;
   media?: ParsedMedia | null;
 }
 
@@ -99,6 +103,10 @@ export function extractQuotedParticipant(
   message: proto.IMessage | null | undefined
 ): string | undefined {
   return message?.extendedTextMessage?.contextInfo?.participant || undefined;
+}
+
+export function extractMentionedJids(message: proto.IMessage | null | undefined): string[] {
+  return message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
 }
 
 /**

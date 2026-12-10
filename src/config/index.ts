@@ -16,6 +16,8 @@ export interface BotConfig {
   authDir: string;
   tempDir: string;
   logLevel: string;
+  settingsDatabasePath: string;
+  botOwnerJids: string[];
   /**
    * Daftar JID chat yang diizinkan menggunakan bot.
    * Kosong = semua chat diizinkan. Isi dari env ALLOWED_CHATS (pisah koma).
@@ -45,6 +47,14 @@ export const config: BotConfig = {
   authDir: path.resolve(process.cwd(), process.env.AUTH_DIR || 'auth'),
   tempDir: path.resolve(process.cwd(), process.env.TEMP_DIR || 'temp'),
   logLevel: process.env.LOG_LEVEL || 'info',
+  settingsDatabasePath: path.resolve(
+    process.cwd(),
+    process.env.SETTINGS_DB_PATH || 'data/settings.db'
+  ),
+  botOwnerJids: (process.env.BOT_OWNER_JIDS || '')
+    .split(',')
+    .map((jid) => jid.trim())
+    .filter(Boolean),
   allowedChats: (process.env.ALLOWED_CHATS || '')
     .split(',')
     .map((s) => s.trim())

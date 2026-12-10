@@ -4,6 +4,8 @@ import { ensureFfmpegInstallation } from './utils/ffmpeg-check.js';
 import { sessionStore } from './stores/session.store.js';
 import { sessionManagerVM } from './viewmodels/session-manager.vm.js';
 import { CliMenuView } from './views/cli-menu.view.js';
+import { config } from './config/index.js';
+import { normalizeSettingsJid, settingsRepository } from './models/settings.repository.js';
 
 interface CliArgs {
   sessionId?: string;
@@ -37,11 +39,18 @@ async function bootstrap(): Promise<void> {
   await ensureTempDir();
   await cleanupTempDir();
 
+  if (!config.botOwnerJids.some((jid) => normalizeSettingsJid(jid))) {
+    throw new Error('BOT_OWNER_JIDS wajib diisi dengan minimal satu JID owner sebelum bot dijalankan.');
+  }
+  await settingsRepository.connect(config.settingsDatabasePath);
+  logger.info({ database: config.settingsDatabasePath }, 'Database SQLite settings terhubung');
+
   // 2. Migrasi sesi lama (jika ada) dan muat seluruh sesi tersimpan
   try {
     await sessionManagerVM.init();
   } catch (err) {
     logger.error({ err }, 'Gagal menginisialisasi penyimpanan sesi');
+    await settingsRepository.close();
     console.error(`❌ ${(err as Error).message}`);
     process.exit(1);
   }
@@ -55,6 +64,11 @@ async function bootstrap(): Promise<void> {
     logger.info('Menutup semua sesi WhatsApp dengan rapi...');
     menuView?.close();
     await sessionManagerVM.stopAll();
+    try {
+      await settingsRepository.close();
+    } catch (err) {
+      logger.error({ err }, 'Gagal menutup database SQLite settings dengan bersih');
+    }
     process.exit(0);
   };
 
