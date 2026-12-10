@@ -13,12 +13,13 @@ test('default menu lists features without command details', () => {
 });
 
 test('all menu lists registered commands without summaries', () => {
-  const result = buildMenuMessages('all', '.', ['anime', 'custom-plugin-command']);
+  const result = buildMenuMessages('all', '.', ['anime', 'mandi', 'custom-plugin-command']);
 
   assert.ok(result);
   assert.equal(result.messages.length, 1);
   assert.match(result.messages[0]!, /\.s\b/);
   assert.match(result.messages[0]!, /\.anime\b/);
+  assert.match(result.messages[0]!, /\.mandi\b/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
 });

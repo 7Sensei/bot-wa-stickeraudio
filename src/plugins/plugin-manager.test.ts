@@ -80,4 +80,17 @@ test('built-in command plugins register metadata requirements', async (t) => {
   assert.equal(commands.some((command) =>
     ['ip', 'iplookup', 'ipbot', 'botip'].includes(command)
   ), false);
+  assert.equal(commands.includes('mandi'), true);
+
+  const services = {
+    stickerVM: new StickerViewModel(),
+    githubVM: new GitHubProfileViewModel(),
+    myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
+  };
+  const groupReply = await manager.dispatch('mandi', { ...context, isGroup: true }, services);
+  assert.match(groupReply?.menuText || '', /Ivan/);
+  assert.equal(
+    (await manager.dispatch('mandi', { ...context, isGroup: false }, services))?.menuText,
+    'Command .mandi hanya bisa digunakan di grup.'
+  );
 });
