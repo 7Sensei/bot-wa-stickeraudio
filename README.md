@@ -270,8 +270,6 @@ npm start
 | `.del` | Menghapus pesan yang dibalas; pengirim dan bot harus admin | Balas pesan dengan `.del` |
 | `.join <tautan>` | Membuat bot bergabung ke grup melalui tautan undangan (khusus owner, lewat chat pribadi) | `.join https://chat.whatsapp.com/...` |
 | `.ghstalk <username>` | Menampilkan data profil publik GitHub | `.ghstalk octocat` |
-| `.ip <alamat IP>` / `.iplookup` / reply `.ip` | Menampilkan perkiraan lokasi IP publik; reply pesan yang berisi satu IP untuk lookup otomatis | `.ip 8.8.8.8` |
-| `.ipbot` / `.botip` | Menampilkan IP publik yang dipakai server bot saat mengakses IPstack beserta perkiraan lokasinya | `.ipbot` |
 | `.anime <judul>` / `.mal <judul>` | Mencari anime melalui MyAnimeList API v2 dan menampilkan metadata serta tautan MAL | `.anime Frieren` |
 | `.animeinfo <ID>` / `.mangainfo <ID>` | Menampilkan detail anime atau manga berdasarkan ID MAL | `.animeinfo 5114` |
 | `.topanime [tipe]` | Melihat ranking anime MAL (`all`, `airing`, `upcoming`, `tv`, `movie`, dan lainnya) | `.topanime airing` |
@@ -280,8 +278,6 @@ npm start
 | `.topmanga [tipe]` | Melihat ranking manga, novel, manhwa, dan kategori lain dari MAL | `.topmanga manhwa` |
 
 Ban, daftar moderator, mode bot, dan status welcome per grup disimpan di SQLite dan bertahan setelah restart. Path database default adalah `data/settings.db`; atur `SETTINGS_DB_PATH` dan `BOT_OWNER_JIDS` di `.env` bila perlu. Mode default adalah `public`; chatbot AI tidak termasuk dalam fitur yang diambil.
-
-Perintah `.ip` dan `.ipbot` memerlukan API key IPstack gratis. Daftar di [ipstack.com](https://ipstack.com/signup/free/), lalu isi `IPSTACK_ACCESS_KEY` di `.env` (jangan bagikan atau commit key tersebut). Paket gratis saat ini mencakup 100 permintaan per bulan; hasil lookup yang sama disimpan dalam cache selama 24 jam. Lookup hanya menerima alamat IP publik. Hasil `.ipbot` menunjukkan IP keluar jaringan (mis. VPS, NAT, atau VPN), bukan alamat IP lokal perangkat. Data lokasi IP bersifat perkiraan, bukan lokasi pasti seseorang.
 
 Perintah MAL menggunakan API v2 untuk pencarian anime/manga, ranking, dan daftar anime musiman. Respons menampilkan maksimal lima hasil beserta metadata dan tautan resmi. Buat API client di [halaman konfigurasi MAL](https://myanimelist.net/apiconfig), lalu isi `MAL_CLIENT_ID` di `.env`. Endpoint katalog publik menggunakan header `X-MAL-CLIENT-ID`; OAuth pengguna tidak diperlukan.
 

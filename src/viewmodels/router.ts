@@ -11,7 +11,6 @@ import { GameViewModel } from './game.vm.js';
 import { SettingsViewModel } from './settings.vm.js';
 import { GroupViewModel } from './group.vm.js';
 import { GitHubProfileViewModel } from './github-profile.vm.js';
-import { ipstackViewModel, IpstackViewModel } from './ipstack.vm.js';
 import { myAnimeListViewModel, MyAnimeListViewModel } from './myanimelist.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
@@ -37,7 +36,6 @@ export class CommandRouter {
     private readonly groupVM?: GroupViewModel,
     private readonly githubVM: GitHubProfileViewModel = new GitHubProfileViewModel(),
     private readonly pluginManager: PluginManager = commandPluginManager,
-    private readonly ipstackVM: IpstackViewModel = ipstackViewModel,
     private readonly myAnimeListVM: MyAnimeListViewModel = myAnimeListViewModel
   ) {}
   /**
@@ -395,7 +393,6 @@ export class CommandRouter {
             stickerVM: this.stickerVM,
             groupVM: this.groupVM,
             githubVM: this.githubVM,
-            ipstackVM: this.ipstackVM,
             myAnimeListVM: this.myAnimeListVM,
           });
           return pluginResponse

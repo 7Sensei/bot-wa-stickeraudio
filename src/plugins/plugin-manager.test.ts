@@ -5,7 +5,6 @@ import path from 'node:path';
 import test from 'node:test';
 import type { ParsedCommand } from '../utils/message-extractor.js';
 import { GitHubProfileViewModel } from '../viewmodels/github-profile.vm.js';
-import { IpstackViewModel } from '../viewmodels/ipstack.vm.js';
 import { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
@@ -29,7 +28,6 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
   const services = {
     stickerVM: new StickerViewModel(),
     githubVM: new GitHubProfileViewModel(),
-    ipstackVM: new IpstackViewModel('test-key'),
     myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
   };
 
@@ -71,7 +69,6 @@ test('built-in command plugins register metadata requirements', async (t) => {
   assert.equal(manager.requiresGroupMetadata('gc-close'), true);
   assert.equal(manager.requiresGroupMetadata('join'), false);
   assert.equal(manager.requiresGroupMetadata('ghstalk'), false);
-  assert.equal(manager.requiresGroupMetadata('ip'), false);
   assert.equal(manager.requiresGroupMetadata('anime'), false);
   assert.equal(manager.requiresGroupMetadata('animeinfo'), false);
   assert.equal(manager.requiresGroupMetadata('topanime'), false);
@@ -79,4 +76,8 @@ test('built-in command plugins register metadata requirements', async (t) => {
   assert.equal(manager.requiresGroupMetadata('manga'), false);
   assert.equal(manager.requiresGroupMetadata('mangainfo'), false);
   assert.equal(manager.requiresGroupMetadata('topmanga'), false);
+  const commands = await manager.getCommands();
+  assert.equal(commands.some((command) =>
+    ['ip', 'iplookup', 'ipbot', 'botip'].includes(command)
+  ), false);
 });

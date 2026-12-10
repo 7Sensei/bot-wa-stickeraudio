@@ -89,21 +89,6 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
-    title: 'IP',
-    entries: [
-      {
-        commands: ['ip', 'iplookup'],
-        summary: 'Perkirakan lokasi dari alamat IP publik.',
-        plugin: true,
-      },
-      {
-        commands: ['ipbot', 'botip'],
-        summary: 'Periksa IP keluar server bot.',
-        plugin: true,
-      },
-    ],
-  },
-  {
     title: 'MyAnimeList',
     entries: [
       { commands: ['anime', 'mal'], summary: 'Cari anime.', plugin: true },
