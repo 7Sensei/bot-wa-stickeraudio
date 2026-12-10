@@ -255,11 +255,12 @@ npm start
 | `.del` | Menghapus pesan yang dibalas; pengirim dan bot harus admin | Balas pesan dengan `.del` |
 | `.join <tautan>` | Membuat bot bergabung ke grup melalui tautan undangan (khusus owner, lewat chat pribadi) | `.join https://chat.whatsapp.com/...` |
 | `.ghstalk <username>` | Menampilkan data profil publik GitHub | `.ghstalk octocat` |
-| `.ip <alamat IP>` | Menampilkan perkiraan lokasi geografis berdasarkan IP menggunakan IPstack | `.ip 8.8.8.8` |
+| `.ip <alamat IP>` / `.iplookup` / reply `.ip` | Menampilkan perkiraan lokasi IP publik; reply pesan yang berisi satu IP untuk lookup otomatis | `.ip 8.8.8.8` |
+| `.ipbot` / `.botip` | Menampilkan IP publik yang dipakai server bot saat mengakses IPstack beserta perkiraan lokasinya | `.ipbot` |
 
 Ban, daftar moderator, mode bot, dan status welcome per grup disimpan di SQLite dan bertahan setelah restart. Path database default adalah `data/settings.db`; atur `SETTINGS_DB_PATH` dan `BOT_OWNER_JIDS` di `.env` bila perlu. Mode default adalah `public`; chatbot AI tidak termasuk dalam fitur yang diambil.
 
-Perintah `.ip` memerlukan API key IPstack gratis. Daftar di [ipstack.com](https://ipstack.com/signup/free/), lalu isi `IPSTACK_ACCESS_KEY` di `.env` (jangan bagikan atau commit key tersebut). Paket gratis saat ini mencakup 100 permintaan per bulan; hasil lookup yang sama disimpan dalam cache selama 24 jam. Data lokasi IP bersifat perkiraan, bukan lokasi pasti seseorang.
+Perintah `.ip` dan `.ipbot` memerlukan API key IPstack gratis. Daftar di [ipstack.com](https://ipstack.com/signup/free/), lalu isi `IPSTACK_ACCESS_KEY` di `.env` (jangan bagikan atau commit key tersebut). Paket gratis saat ini mencakup 100 permintaan per bulan; hasil lookup yang sama disimpan dalam cache selama 24 jam. Lookup hanya menerima alamat IP publik. Hasil `.ipbot` menunjukkan IP keluar jaringan (mis. VPS, NAT, atau VPN), bukan alamat IP lokal perangkat. Data lokasi IP bersifat perkiraan, bukan lokasi pasti seseorang.
 
 Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan karena endpoint yang diperiksa menolak permintaan (`403`). Tema grup protokol khusus juga dilewati karena belum dapat diverifikasi. Aset visual dari repo sumber tidak digunakan.
 

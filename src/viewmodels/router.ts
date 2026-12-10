@@ -130,7 +130,9 @@ export class CommandRouter {
       `  • *${p}ghstalk <username>*\n` +
       `    Lihat informasi profil publik GitHub.\n\n` +
       `  • *${p}ip <alamat IP>*\n` +
-      `    Lihat perkiraan lokasi geografis berdasarkan alamat IP.\n\n` +
+      `    Lihat perkiraan lokasi IP; bisa reply pesan berisi IP lalu ketik ${p}ip.\n\n` +
+      `  • *${p}ipbot*\n` +
+      `    Lihat IP publik dan perkiraan lokasi koneksi server bot.\n\n` +
       `⚙️ *Batasan Media:*\n` +
       `  • Gambar: Maksimal ${config.maxImageSizeMB}MB\n` +
       `  • Video: Maksimal ${config.maxVideoSizeMB}MB\n` +

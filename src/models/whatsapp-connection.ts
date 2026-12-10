@@ -12,6 +12,7 @@ import {
   extractMessageText,
   extractMediaInfo,
   extractQuotedParticipant,
+  extractQuotedMessageText,
   extractQuotedMessageId,
   extractQuotedMessageType,
   extractMentionedJids,
@@ -373,6 +374,7 @@ export function createWhatsAppConnection(
         connectionRuntime.whatsAppView.rememberMessage(msg);
         const media = extractMediaInfo(msg);
         const quotedParticipant = extractQuotedParticipant(msg.message);
+        const quotedText = extractQuotedMessageText(msg.message);
         const quotedMessageId = extractQuotedMessageId(msg.message);
         const quotedMessageType = extractQuotedMessageType(msg.message);
         const mentionedJids = extractMentionedJids(msg.message);
@@ -384,6 +386,7 @@ export function createWhatsAppConnection(
           args: [],
           rawText,
           quotedParticipant,
+          quotedText,
           quotedMessageId,
           quotedMessageType,
           mentionedJids,
