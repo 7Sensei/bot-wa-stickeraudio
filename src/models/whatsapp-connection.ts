@@ -427,13 +427,32 @@ export function createWhatsAppConnection(
     };
 
     connectionSock.ev.on('messages.upsert', ({ messages, type }) => {
-      if (stopped || type !== 'notify' || runtime !== connectionRuntime) return;
+      log.debug({ type, count: messages.length }, 'Event pesan WhatsApp diterima');
+      if (stopped || type !== 'notify' || runtime !== connectionRuntime) {
+        log.debug(
+          { type, stopped, activeRuntime: runtime === connectionRuntime },
+          'Event pesan WhatsApp dilewati'
+        );
+        return;
+      }
 
       for (const msg of messages) {
-        if (!msg.message || msg.key.fromMe) continue;
-        const rawText = extractMessageText(msg.message);
-        if (!rawText) continue;
         const chatId = msg.key.remoteJid || '';
+        if (!msg.message || msg.key.fromMe) {
+          log.debug(
+            { chatId, hasMessage: Boolean(msg.message), fromMe: Boolean(msg.key.fromMe) },
+            'Pesan WhatsApp dilewati'
+          );
+          continue;
+        }
+
+        const rawText = extractMessageText(msg.message);
+        if (!rawText) {
+          log.debug({ chatId }, 'Pesan WhatsApp tidak memiliki teks yang dikenali');
+          continue;
+        }
+
+        log.debug({ chatId, textLength: rawText.length }, 'Pesan WhatsApp berisi teks');
         void inboundQueue.enqueue(chatId, () => processIncomingMessage(msg, rawText)).catch((err) => {
           log.error({ err, chatId, msgId: msg.key.id }, 'Pesan masuk tidak dapat masuk ke antrean fast-path');
         });
