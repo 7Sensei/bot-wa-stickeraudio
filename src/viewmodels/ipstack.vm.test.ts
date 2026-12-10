@@ -112,5 +112,13 @@ test('reports IPstack quota errors without presenting a success-shaped response'
     Response.json({ success: false, error: { code: 104 } })
   );
 
-  assert.match(await viewModel.lookup('8.8.8.8'), /Kuota bulanan IPstack sudah habis/);
+  assert.match(await viewModel.lookup('8.8.8.8'), /Kuota permintaan bulanan IPstack sudah habis/);
+});
+
+test('reports HTTP 429 as an exhausted IPstack quota even without a JSON response', async () => {
+  const viewModel = new IpstackViewModel('test-key', async () =>
+    new Response('rate limit', { status: 429 })
+  );
+
+  assert.match(await viewModel.lookup('8.8.8.8'), /Kuota permintaan bulanan IPstack sudah habis/);
 });

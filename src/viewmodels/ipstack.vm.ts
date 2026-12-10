@@ -173,11 +173,11 @@ export class IpstackViewModel {
     );
 
     const response = await this.fetcher(url, { signal: AbortSignal.timeout(10_000) });
-    const payload: unknown = await response.json();
-
-    if (!response.ok) {
-      return `IPstack tidak dapat memproses permintaan (HTTP ${response.status}). Coba lagi nanti.`;
+    if (response.status === 429) {
+      return 'Kuota permintaan bulanan IPstack sudah habis. Lookup belum bisa digunakan lagi sampai kuota diperbarui. Periksa pemakaian di dashboard IPstack.';
     }
+
+    const payload: unknown = await response.json();
 
     const apiError = getApiErrorCode(payload);
     if (apiError !== undefined) {
@@ -185,9 +185,13 @@ export class IpstackViewModel {
         return 'API key IPstack tidak valid atau belum aktif. Periksa IPSTACK_ACCESS_KEY di .env.';
       }
       if (apiError === 104) {
-        return 'Kuota bulanan IPstack sudah habis. Periksa akun atau coba lagi bulan depan.';
+        return 'Kuota permintaan bulanan IPstack sudah habis. Lookup belum bisa digunakan lagi sampai kuota diperbarui. Periksa pemakaian di dashboard IPstack.';
       }
       return `IPstack menolak lookup ini (kode ${apiError}).`;
+    }
+
+    if (!response.ok) {
+      return `IPstack tidak dapat memproses permintaan (HTTP ${response.status}). Coba lagi nanti.`;
     }
 
     if (!isIpstackLocation(payload)) {
