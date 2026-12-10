@@ -428,7 +428,7 @@ export function createWhatsAppConnection(
 
     connectionSock.ev.on('messages.upsert', ({ messages, type }) => {
       log.debug({ type, count: messages.length }, 'Event pesan WhatsApp diterima');
-      if (stopped || type !== 'notify' || runtime !== connectionRuntime) {
+      if (stopped || runtime !== connectionRuntime) {
         log.debug(
           { type, stopped, activeRuntime: runtime === connectionRuntime },
           'Event pesan WhatsApp dilewati'
