@@ -34,6 +34,7 @@ export interface BotConfig {
   tebakImageCacheMB: number;
   tebakAnswerWindowSec: number;
   readonly ipstackAccessKey: string;
+  readonly malClientId: string;
 }
 
 export const config: BotConfig = {
@@ -70,6 +71,7 @@ export const config: BotConfig = {
   tebakImageCacheMB: Number(process.env.TEBAK_IMAGE_CACHE_MB) || 50,
   tebakAnswerWindowSec: Number(process.env.TEBAK_ANSWER_WINDOW_SEC) || 120,
   ipstackAccessKey: '',
+  malClientId: '',
 };
 
 // Simpan password vault sebagai properti non-enumerable agar tidak pernah ikut tercetak saat config di-log/JSON.stringify
@@ -82,6 +84,13 @@ Object.defineProperty(config, 'tebakVaultPassword', {
 
 Object.defineProperty(config, 'ipstackAccessKey', {
   value: process.env.IPSTACK_ACCESS_KEY || '',
+  enumerable: false,
+  writable: false,
+  configurable: false,
+});
+
+Object.defineProperty(config, 'malClientId', {
+  value: process.env.MAL_CLIENT_ID || '',
   enumerable: false,
   writable: false,
   configurable: false,

@@ -17,6 +17,15 @@ pkg install nodejs-lts git ffmpeg libwebp python make clang pkg-config -y
 echo "📦 Menginstal dependensi Node.js..."
 npm install
 
+# SQLite memakai addon native; bangun khusus untuk perangkat Termux ini.
+echo "🔧 Membangun driver SQLite untuk Android/Termux..."
+NPM_MAJOR="$(npm --version | cut -d. -f1)"
+if [ "$NPM_MAJOR" -ge 11 ]; then
+  npm install-scripts approve sqlite3
+fi
+npm rebuild sqlite3
+node -e "require('sqlite3'); console.log('✅ Binding native sqlite3 siap.')"
+
 # 4. Salin .env.example jika .env belum ada
 if [ ! -f .env ]; then
   echo "⚙️ Menyalin .env.example ke .env..."

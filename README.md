@@ -76,9 +76,10 @@ bash setup-termux.sh
 
 Skrip `setup-termux.sh` akan otomatis melakukan:
 1. `pkg update && pkg upgrade -y`
-2. `pkg install nodejs-lts git ffmpeg libwebp -y`
+2. `pkg install nodejs-lts git ffmpeg libwebp python make clang pkg-config -y`
 3. `npm install`
-4. Menyiapkan file `.env` dari `.env.example`
+4. Membangun dan memverifikasi binding native `sqlite3` untuk Android/Termux
+5. Menyiapkan file `.env` dari `.env.example`
 
 ### 2. Atur Nomor WhatsApp Bot
 Buka dan edit file `.env`:
@@ -111,6 +112,20 @@ Ban, daftar moderator, mode bot, dan status welcome per grup disimpan di `data/s
 Saat upgrade, tabel dan kolom yang sudah ada dipertahankan sehingga file SQLite dari versi sebelumnya dapat digunakan. Tetap hentikan bot dan buat salinan `data/settings.db` sebelum upgrade. Path dapat diubah dengan `SETTINGS_DB_PATH` di `.env`; file database dikecualikan dari Git.
 
 SQLite memakai driver native `sqlite3`. Skrip setup Termux juga memasang Python, Make, Clang, dan pkg-config untuk membangun driver jika paket prebuilt tidak tersedia.
+
+Jika muncul error `Could not locate the bindings file`, kemungkinan addon native belum dibangun untuk Node.js/arsitektur perangkat ini. Jangan salin folder `node_modules` dari PC atau platform lain. Dari folder proyek di Termux jalankan:
+
+```bash
+pkg install python make clang pkg-config -y
+npm install-scripts ls
+npm install-scripts approve sqlite3
+npm rebuild sqlite3
+node -e "require('sqlite3'); console.log('sqlite3 siap')"
+```
+
+Pada npm 11+, skrip instalasi dependency diblokir secara default. Persetujuan `sqlite3` diperlukan agar proses build native dapat berjalan; tidak perlu menyetujui semua paket yang terdaftar.
+
+Jika perintah rebuild gagal, kirim seluruh output mulai dari baris `gyp ERR!` agar penyebab build dapat diketahui.
 
 ## 🧩 Plugin dan Hot-Reload
 
@@ -257,10 +272,18 @@ npm start
 | `.ghstalk <username>` | Menampilkan data profil publik GitHub | `.ghstalk octocat` |
 | `.ip <alamat IP>` / `.iplookup` / reply `.ip` | Menampilkan perkiraan lokasi IP publik; reply pesan yang berisi satu IP untuk lookup otomatis | `.ip 8.8.8.8` |
 | `.ipbot` / `.botip` | Menampilkan IP publik yang dipakai server bot saat mengakses IPstack beserta perkiraan lokasinya | `.ipbot` |
+| `.anime <judul>` / `.mal <judul>` | Mencari anime melalui MyAnimeList API v2 dan menampilkan metadata serta tautan MAL | `.anime Frieren` |
+| `.animeinfo <ID>` / `.mangainfo <ID>` | Menampilkan detail anime atau manga berdasarkan ID MAL | `.animeinfo 5114` |
+| `.topanime [tipe]` | Melihat ranking anime MAL (`all`, `airing`, `upcoming`, `tv`, `movie`, dan lainnya) | `.topanime airing` |
+| `.seasonal [musim] [tahun]` | Melihat anime musim tertentu; tanpa argumen memakai musim saat ini | `.seasonal summer 2026` |
+| `.manga <judul>` | Mencari manga melalui MyAnimeList API v2 | `.manga Berserk` |
+| `.topmanga [tipe]` | Melihat ranking manga, novel, manhwa, dan kategori lain dari MAL | `.topmanga manhwa` |
 
 Ban, daftar moderator, mode bot, dan status welcome per grup disimpan di SQLite dan bertahan setelah restart. Path database default adalah `data/settings.db`; atur `SETTINGS_DB_PATH` dan `BOT_OWNER_JIDS` di `.env` bila perlu. Mode default adalah `public`; chatbot AI tidak termasuk dalam fitur yang diambil.
 
 Perintah `.ip` dan `.ipbot` memerlukan API key IPstack gratis. Daftar di [ipstack.com](https://ipstack.com/signup/free/), lalu isi `IPSTACK_ACCESS_KEY` di `.env` (jangan bagikan atau commit key tersebut). Paket gratis saat ini mencakup 100 permintaan per bulan; hasil lookup yang sama disimpan dalam cache selama 24 jam. Lookup hanya menerima alamat IP publik. Hasil `.ipbot` menunjukkan IP keluar jaringan (mis. VPS, NAT, atau VPN), bukan alamat IP lokal perangkat. Data lokasi IP bersifat perkiraan, bukan lokasi pasti seseorang.
+
+Perintah MAL menggunakan API v2 untuk pencarian anime/manga, ranking, dan daftar anime musiman. Respons menampilkan maksimal lima hasil beserta metadata dan tautan resmi. Buat API client di [halaman konfigurasi MAL](https://myanimelist.net/apiconfig), lalu isi `MAL_CLIENT_ID` di `.env`. Endpoint katalog publik menggunakan header `X-MAL-CLIENT-ID`; OAuth pengguna tidak diperlukan.
 
 Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan karena endpoint yang diperiksa menolak permintaan (`403`). Tema grup protokol khusus juga dilewati karena belum dapat diverifikasi. Aset visual dari repo sumber tidak digunakan.
 

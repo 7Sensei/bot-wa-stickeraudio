@@ -12,6 +12,7 @@ import { SettingsViewModel } from './settings.vm.js';
 import { GroupViewModel } from './group.vm.js';
 import { GitHubProfileViewModel } from './github-profile.vm.js';
 import { ipstackViewModel, IpstackViewModel } from './ipstack.vm.js';
+import { myAnimeListViewModel, MyAnimeListViewModel } from './myanimelist.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 
 export interface RouteResult {
@@ -34,7 +35,8 @@ export class CommandRouter {
     private readonly groupVM?: GroupViewModel,
     private readonly githubVM: GitHubProfileViewModel = new GitHubProfileViewModel(),
     private readonly pluginManager: PluginManager = commandPluginManager,
-    private readonly ipstackVM: IpstackViewModel = ipstackViewModel
+    private readonly ipstackVM: IpstackViewModel = ipstackViewModel,
+    private readonly myAnimeListVM: MyAnimeListViewModel = myAnimeListViewModel
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -133,6 +135,16 @@ export class CommandRouter {
       `    Lihat perkiraan lokasi IP; bisa reply pesan berisi IP lalu ketik ${p}ip.\n\n` +
       `  • *${p}ipbot*\n` +
       `    Lihat IP publik dan perkiraan lokasi koneksi server bot.\n\n` +
+      `  • *${p}anime <judul>* / *${p}mal <judul>*\n` +
+      `    Cari informasi anime dari MyAnimeList.\n\n` +
+      `  • *${p}animeinfo <ID>* / *${p}mangainfo <ID>*\n` +
+      `    Lihat detail anime atau manga berdasarkan ID MyAnimeList.\n\n` +
+      `  • *${p}topanime* [tipe]\n` +
+      `    Lihat ranking anime MAL (contoh: ${p}topanime airing).\n\n` +
+      `  • *${p}seasonal* [musim] [tahun]\n` +
+      `    Lihat anime per musim (contoh: ${p}seasonal summer 2026).\n\n` +
+      `  • *${p}manga* <judul> / *${p}topmanga* [tipe]\n` +
+      `    Cari manga atau lihat ranking manga MyAnimeList.\n\n` +
       `⚙️ *Batasan Media:*\n` +
       `  • Gambar: Maksimal ${config.maxImageSizeMB}MB\n` +
       `  • Video: Maksimal ${config.maxVideoSizeMB}MB\n` +
@@ -451,6 +463,7 @@ export class CommandRouter {
             groupVM: this.groupVM,
             githubVM: this.githubVM,
             ipstackVM: this.ipstackVM,
+            myAnimeListVM: this.myAnimeListVM,
           });
           return pluginResponse
             ? { handled: true, ...pluginResponse }
