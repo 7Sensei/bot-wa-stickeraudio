@@ -14,11 +14,13 @@ import { GitHubProfileViewModel } from './github-profile.vm.js';
 import { ipstackViewModel, IpstackViewModel } from './ipstack.vm.js';
 import { myAnimeListViewModel, MyAnimeListViewModel } from './myanimelist.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
+import { buildMenuMessages } from './menu.catalog.js';
 
 export interface RouteResult {
   handled: boolean;
   isMenu?: boolean;
   menuText?: string;
+  menuMessages?: string[];
   image?: Buffer;
   mentions?: string[];
 }
@@ -60,97 +62,6 @@ export class CommandRouter {
       `• *RAM (RSS / Heap):* ${rssMB} MB / ${heapMB} MB\n` +
       `• *Antrean FFmpeg:* ${mediaQueue.running ? 'sedang memproses' : 'kosong'} (${mediaQueue.pendingCount} menunggu)\n` +
       `• *Sesi aktif:* ${connectedCount} / ${sessions.length} tersimpan`
-    );
-  }
-
-  /**
-   * Menghasilkan teks bantuan menu perintah dalam bahasa Indonesia
-   */
-  getMenuText(): string {
-    const p = config.prefix;
-    return (
-      `🤖 *BOT WHATSAPP STIKER & AUDIO* 🤖\n` +
-      `_Dioptimalkan khusus untuk Termux (Android)_\n\n` +
-      `📌 *Daftar Perintah:*\n` +
-      `  • *${p}s* atau *${p}stiker*\n` +
-      `    Ubah gambar/video/GIF/WebM jadi stiker.\n` +
-      `    _Bisa tambah waktu mulai & pack/author:_\n` +
-      `    \`${p}s 0:05 Nama Pack | Nama Pembuat\`\n\n` +
-      `  • *${p}scrop*\n` +
-      `    Sama seperti ${p}s, tapi crop penuh 1:1 tanpa ruang kosong.\n\n` +
-      `  • *${p}toimg*\n` +
-      `    Ubah stiker statis kembali menjadi gambar PNG.\n\n` +
-      `  • *${p}exif*\n` +
-      `    Lihat pack dan pembuat stiker (balas stiker dengan perintah ini).\n\n` +
-      `  • *${p}som* atau *${p}ss*\n` +
-      `    Ubah video jadi stiker bersuara (sound sticker).\n` +
-      `    _Bisa tambah waktu mulai & pack/author:_\n` +
-      `    \`${p}som 0:05 Nama Pack | Nama Pembuat\`\n\n` +
-      `  • *${p}audio* / *${p}potong*\n` +
-      `    Ekstrak audio MP3 (bisa tambah waktu mulai, durasi, & efek).\n` +
-      `    Contoh: \`${p}potong 0:10 15\` atau \`${p}audio bass\`\n\n` +
-      `  • *${p}vn*\n` +
-      `    Ubah audio/video jadi Voice Note (efek: \`bass\`, \`chipmunk\`, \`lambat\`, \`robot\`).\n\n` +
-      `  • *${p}status* / *${p}ping*\n` +
-      `    Cek kondisi bot Termux (RAM, uptime, antrean, sesi aktif).\n\n` +
-      `  • *${p}menu*\n` +
-      `    Menampilkan pesan menu bantuan ini.\n\n` +
-      `  • *${p}id*\n` +
-      `    Menampilkan ID chat ini (berguna untuk mengisi ALLOWED_CHATS di .env).\n\n` +
-      `  • *${p}ivan*\n` +
-      `    Kirim pertanyaan trivia acak; jawab langsung di chat (reply untuk menandai orang).\n\n` +
-      `  • *${p}jawab*\n` +
-      `    Menyerah dan tampilkan jawaban pertanyaan ${p}ivan atau ${p}tebak yang aktif.\n\n` +
-      `  • *${p}tebak* [level | list]\n` +
-      `    Main tebak gambar berlevel (ketik \`${p}tebak list\` untuk daftar level).\n\n` +
-      `  • *${p}petunjuk*\n` +
-      `    Minta petunjuk huruf untuk soal ${p}tebak yang sedang aktif.\n\n` +
-      `  • *${p}ttt* / *${p}tictactoe*\n` +
-      `    Tic-Tac-Toe untuk dua pemain. Balas angka 1-9 untuk bermain.\n\n` +
-      `  • *${p}hangman*\n` +
-      `    Tebak kata huruf per huruf langsung di chat.\n\n` +
-      `  • *${p}bomb* / *${p}bom*\n` +
-      `    Pilih kotak 1-9 dan hindari bom.\n\n` +
-      `  • *${p}trivia* / *${p}answer*\n` +
-      `    Mulai atau jawab trivia menggunakan bank pertanyaan lokal.\n\n` +
-      `  • *${p}ban* / *${p}unban*\n` +
-      `    Ban atau buka ban pengguna (owner/mod; tag atau balas pengguna).\n\n` +
-      `  • *${p}mod add|remove*\n` +
-      `    Atur moderator bot (khusus owner).\n\n` +
-      `  • *${p}mode public|private|self*\n` +
-      `    Atur siapa yang dapat menggunakan perintah bot.\n\n` +
-      `  • *${p}welcome on|off*\n` +
-      `    Aktifkan/nonaktifkan pesan welcome dan goodbye untuk grup ini.\n\n` +
-      `  • *${p}gc-info / ${p}gc-link / ${p}gc-close / ${p}gc-open*\n` +
-      `    Info, tautan, dan pengaturan grup (perintah pengelolaan grup memerlukan admin).\n\n` +
-      `  • *${p}gc-add / ${p}gc-kick / ${p}gc-promote / ${p}gc-demote*\n` +
-      `    Kelola anggota grup dengan tag, reply, atau nomor.\n\n` +
-      `  • *${p}gc-desc / ${p}gc-rename / ${p}del*\n` +
-      `    Ubah info grup atau hapus pesan yang dibalas.\n\n` +
-      `  • *${p}join <tautan grup>*\n` +
-      `    Gabungkan bot ke grup dari chat pribadi (khusus owner).\n\n` +
-      `  • *${p}ghstalk <username>*\n` +
-      `    Lihat informasi profil publik GitHub.\n\n` +
-      `  • *${p}ip <alamat IP>*\n` +
-      `    Lihat perkiraan lokasi IP; bisa reply pesan berisi IP lalu ketik ${p}ip.\n\n` +
-      `  • *${p}ipbot*\n` +
-      `    Lihat IP publik dan perkiraan lokasi koneksi server bot.\n\n` +
-      `  • *${p}anime <judul>* / *${p}mal <judul>*\n` +
-      `    Cari informasi anime dari MyAnimeList.\n\n` +
-      `  • *${p}animeinfo <ID>* / *${p}mangainfo <ID>*\n` +
-      `    Lihat detail anime atau manga berdasarkan ID MyAnimeList.\n\n` +
-      `  • *${p}topanime* [tipe]\n` +
-      `    Lihat ranking anime MAL (contoh: ${p}topanime airing).\n\n` +
-      `  • *${p}seasonal* [musim] [tahun]\n` +
-      `    Lihat anime per musim (contoh: ${p}seasonal summer 2026).\n\n` +
-      `  • *${p}manga* <judul> / *${p}topmanga* [tipe]\n` +
-      `    Cari manga atau lihat ranking manga MyAnimeList.\n\n` +
-      `⚙️ *Batasan Media:*\n` +
-      `  • Gambar: Maksimal ${config.maxImageSizeMB}MB\n` +
-      `  • Video: Maksimal ${config.maxVideoSizeMB}MB\n` +
-      `  • Durasi stiker animasi: Maksimal ${config.maxStickerVideoDurationSec} detik\n` +
-      `  • Stiker bersuara: Maksimal 500 KB (WebP) & 256 KB (Audio Opus)\n` +
-      `  • Antrean: 1 media pada satu waktu agar HP tetap hemat RAM & adem.`
     );
   }
 
@@ -215,12 +126,34 @@ export class CommandRouter {
 
         case 'menu':
         case 'help':
-        case 'bantuan':
+        case 'bantuan': {
+          if (context.args.length > 1) {
+            return {
+              handled: true,
+              isMenu: true,
+              menuText: `Gunakan ${prefix}menu, ${prefix}menu all, atau ${prefix}menu alldetail.`,
+            };
+          }
+          const menuMessages = buildMenuMessages(
+            context.args[0]?.toLowerCase(),
+            prefix,
+            await this.pluginManager.getCommands()
+          );
+          if (!menuMessages) {
+            return {
+              handled: true,
+              isMenu: true,
+              menuText: `Gunakan ${prefix}menu, ${prefix}menu all, atau ${prefix}menu alldetail.`,
+            };
+          }
           return {
             handled: true,
             isMenu: true,
-            menuText: this.getMenuText(),
+            ...(menuMessages.messages.length === 1
+              ? { menuText: menuMessages.messages[0] }
+              : { menuMessages: menuMessages.messages }),
           };
+        }
 
         case 'id':
           return {

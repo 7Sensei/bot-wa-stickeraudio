@@ -51,6 +51,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
   await manager.start();
   assert.equal((await manager.dispatch('testcmd', context, services))?.menuText, 'version-one');
   assert.equal(manager.requiresGroupMetadata('testcmd'), true);
+  assert.deepEqual(await manager.getCommands(), ['testcmd']);
 
   await writePlugin('version-two');
   const deadline = Date.now() + 5000;

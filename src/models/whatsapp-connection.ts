@@ -406,6 +406,13 @@ export function createWhatsAppConnection(
             result.menuText || '',
             messageId
           );
+        } else if (result.menuMessages?.length) {
+          await connectionRuntime.whatsAppView.sendMenuMessages(
+            chatId,
+            result.menuMessages,
+            messageId,
+            result.mentions
+          );
         } else if (result.isMenu && result.menuText) {
           await connectionRuntime.whatsAppView.sendMenu(
             chatId,

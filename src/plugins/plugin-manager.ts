@@ -79,6 +79,11 @@ export class PluginManager {
     return plugin.handle(context, services);
   }
 
+  async getCommands(): Promise<string[]> {
+    await this.start();
+    return [...this.commandOwners.keys()].sort();
+  }
+
   requiresGroupMetadata(command: string): boolean {
     const owner = this.commandOwners.get(command.toLowerCase());
     const plugin = owner ? this.pluginsByFile.get(owner) : undefined;

@@ -479,6 +479,22 @@ export class WhatsAppView {
     }
   }
 
+  async sendMenuMessages(
+    chatId: string,
+    menuTexts: readonly string[],
+    messageId?: string,
+    mentions?: string[]
+  ): Promise<void> {
+    for (const [index, menuText] of menuTexts.entries()) {
+      await this.sendMenu(
+        chatId,
+        menuText,
+        index === 0 ? messageId : undefined,
+        index === 0 ? mentions : undefined
+      );
+    }
+  }
+
   /**
    * Mengirim pesan gambar dengan caption dan quoted asli dari cache
    */

@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildMenuMessages } from './menu.catalog.js';
+
+test('default menu lists features without command details', () => {
+  const result = buildMenuMessages(undefined, '.', []);
+
+  assert.ok(result);
+  assert.equal(result.messages.length, 1);
+  assert.match(result.messages[0]!, /Stiker dan media/);
+  assert.match(result.messages[0]!, /Game dan trivia/);
+  assert.doesNotMatch(result.messages[0]!, /\.s\b|Ubah gambar/i);
+});
+
+test('all menu lists registered commands without summaries', () => {
+  const result = buildMenuMessages('all', '.', ['anime', 'custom-plugin-command']);
+
+  assert.ok(result);
+  assert.equal(result.messages.length, 1);
+  assert.match(result.messages[0]!, /\.s\b/);
+  assert.match(result.messages[0]!, /\.anime\b/);
+  assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
+  assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
+});
+
+test('detailed menu includes summaries and splits output into multiple messages', () => {
+  const result = buildMenuMessages('alldetail', '.', ['anime']);
+
+  assert.ok(result);
+  assert.ok(result.messages.length > 1);
+  assert.match(result.messages[0]!, /Semua command dan ringkasan \(1\//);
+  assert.ok(result.messages.some((message) => /\.anime\b/.test(message)));
+  assert.ok(result.messages.some((message) => /Cari anime/.test(message)));
+});
+
+test('unknown menu mode is rejected', () => {
+  assert.equal(buildMenuMessages('invalid', '.', []), null);
+});

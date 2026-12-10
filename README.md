@@ -246,7 +246,7 @@ npm start
 | `.audio` / `.potong` | Mengekstrak audio MP3 (mendukung potong `<mulai> <durasi>` & efek) | `.potong 0:10 15` atau balas video dengan `.audio` |
 | `.vn` | Mengubah audio/video menjadi Voice Note (efek: `bass`, `chipmunk`, `lambat`, `robot`) | Balas pesan audio dengan `.vn` atau `.vn bass` |
 | `.status` / `.ping` | Menampilkan uptime, RAM, status antrean FFmpeg, dan sesi aktif | Ketik `.status` atau `.ping` |
-| `.menu` | Menampilkan panduan dan daftar perintah | Ketik `.menu` di obrolan |
+| `.menu` / `.menu all` / `.menu alldetail` | Menampilkan fitur, semua command, atau semua command beserta ringkasan (detail dikirim dalam beberapa pesan) | Ketik `.menu alldetail` di obrolan |
 | `.id` | Menampilkan ID chat ini (untuk ALLOWED_CHATS) | Ketik `.id` di obrolan |
 | `.ivan` | Mengirim pertanyaan trivia acak; jawab langsung di chat (reply = tandai orang itu, batas waktu 180 dtk, maks 3 salah/orang). Saat waktu habis, bot memberi tahu pertanyaan sudah ditutup | Ketik `.ivan` lalu balas langsung di chat |
 | `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat). Saat waktu habis, bot memberi tahu tebak gambar sudah ditutup | `.tebak`, `.tebak 2`, `.tebak list` |
