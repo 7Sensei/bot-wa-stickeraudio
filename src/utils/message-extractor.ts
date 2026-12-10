@@ -17,10 +17,14 @@ export interface ParsedCommand {
   args: string[];
   rawText: string;
   quotedParticipant?: string;
+  quotedMessageId?: string;
+  quotedMessageType?: string;
   alternateSenderId?: string;
   mentionedJids?: string[];
   isGroup?: boolean;
   isGroupAdmin?: boolean;
+  isBotAdmin?: boolean;
+  isOwner?: boolean;
   media?: ParsedMedia | null;
 }
 
@@ -103,6 +107,27 @@ export function extractQuotedParticipant(
   message: proto.IMessage | null | undefined
 ): string | undefined {
   return message?.extendedTextMessage?.contextInfo?.participant || undefined;
+}
+
+export function extractQuotedMessageId(
+  message: proto.IMessage | null | undefined
+): string | undefined {
+  return message?.extendedTextMessage?.contextInfo?.stanzaId || undefined;
+}
+
+export function extractQuotedMessageType(
+  message: proto.IMessage | null | undefined
+): string | undefined {
+  const quoted = message?.extendedTextMessage?.contextInfo?.quotedMessage;
+  if (!quoted) return undefined;
+  if (quoted.stickerMessage) return 'stickerMessage';
+  if (quoted.imageMessage) return 'imageMessage';
+  if (quoted.videoMessage) return 'videoMessage';
+  if (quoted.audioMessage) return 'audioMessage';
+  if (quoted.documentMessage || quoted.documentWithCaptionMessage) return 'documentMessage';
+  if (quoted.extendedTextMessage) return 'extendedTextMessage';
+  if (quoted.conversation) return 'conversation';
+  return undefined;
 }
 
 export function extractMentionedJids(message: proto.IMessage | null | undefined): string[] {

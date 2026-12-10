@@ -22,6 +22,10 @@ export class SettingsViewModel {
       .some((jid) => this.ownerJids.has(jid));
   }
 
+  isOwnerUser(senderJid: string, alternateJid?: string): boolean {
+    return this.isOwner(senderJid, alternateJid);
+  }
+
   private async isModerator(senderJid: string, alternateJid?: string): Promise<boolean> {
     const candidates = [senderJid, alternateJid || ''].map(normalizeSettingsJid).filter(Boolean);
     for (const jid of candidates) {

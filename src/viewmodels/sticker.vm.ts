@@ -5,6 +5,7 @@ import {
   videoToSticker,
   videoToSoundSticker,
   stickerToImage,
+  readStickerExifMetadata,
 } from '../models/sticker.service.js';
 import { mediaQueue } from '../utils/queue.js';
 import { parseTimeToken } from '../utils/time-parser.js';
@@ -48,6 +49,35 @@ export class StickerViewModel {
     private readonly store: StickerStore = stickerStore,
     private readonly log = defaultLogger
   ) {}
+
+  async handleStickerExif(context: ParsedCommand): Promise<string> {
+    const { media, quotedMessageType } = context;
+    if (quotedMessageType !== 'stickerMessage' || !media) {
+      return 'Balas stiker dengan perintah *.exif* untuk melihat pack dan pembuatnya.';
+    }
+    if (media.fileLength && media.fileLength > 1024 * 1024) {
+      return 'Ukuran stiker melebihi batas 1 MB.';
+    }
+
+    const buffer = await media.download();
+    if (buffer.length > 1024 * 1024) {
+      return 'Ukuran stiker melebihi batas 1 MB.';
+    }
+    const metadata = await readStickerExifMetadata(buffer);
+    if (!metadata || (!metadata.packName && !metadata.publisher && !metadata.emojis?.length)) {
+      return 'Metadata EXIF pack tidak ditemukan pada stiker ini.';
+    }
+
+    const safeText = (value: string | undefined) =>
+      value?.replace(/\s+/g, ' ').trim().slice(0, 100) || '-';
+    const emojis = metadata.emojis
+      ?.slice(0, 20)
+      .map((emoji) => emoji.slice(0, 8))
+      .join(' ')
+      .slice(0, 100) || '-';
+    return `📦 *Pack:* ${safeText(metadata.packName)}\n👤 *Pembuat:* ${safeText(metadata.publisher)}\n✨ *Emoji:* ${emojis}`;
+  }
+
   /**
    * Menangani perintah .s, .stiker, atau .scrop (crop=true)
    * State dikunci per messageId sehingga banyak perintah dari chat/grup yang sama

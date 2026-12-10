@@ -9,6 +9,10 @@ import { logger as defaultLogger } from '../utils/logger.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
 import { GameViewModel } from './game.vm.js';
 import { SettingsViewModel } from './settings.vm.js';
+import { GroupViewModel } from './group.vm.js';
+import { GitHubProfileViewModel } from './github-profile.vm.js';
+import { ipstackViewModel, IpstackViewModel } from './ipstack.vm.js';
+import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 
 export interface RouteResult {
   handled: boolean;
@@ -26,7 +30,11 @@ export class CommandRouter {
     private readonly ivanVM: IvanViewModel = new IvanViewModel(),
     private readonly tebakVM: TebakViewModel = new TebakViewModel(),
     private readonly gameVM: GameViewModel = new GameViewModel(),
-    private readonly settingsVM?: SettingsViewModel
+    private readonly settingsVM?: SettingsViewModel,
+    private readonly groupVM?: GroupViewModel,
+    private readonly githubVM: GitHubProfileViewModel = new GitHubProfileViewModel(),
+    private readonly pluginManager: PluginManager = commandPluginManager,
+    private readonly ipstackVM: IpstackViewModel = ipstackViewModel
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -70,6 +78,8 @@ export class CommandRouter {
       `    Sama seperti ${p}s, tapi crop penuh 1:1 tanpa ruang kosong.\n\n` +
       `  • *${p}toimg*\n` +
       `    Ubah stiker statis kembali menjadi gambar PNG.\n\n` +
+      `  • *${p}exif*\n` +
+      `    Lihat pack dan pembuat stiker (balas stiker dengan perintah ini).\n\n` +
       `  • *${p}som* atau *${p}ss*\n` +
       `    Ubah video jadi stiker bersuara (sound sticker).\n` +
       `    _Bisa tambah waktu mulai & pack/author:_\n` +
@@ -109,6 +119,18 @@ export class CommandRouter {
       `    Atur siapa yang dapat menggunakan perintah bot.\n\n` +
       `  • *${p}welcome on|off*\n` +
       `    Aktifkan/nonaktifkan pesan welcome dan goodbye untuk grup ini.\n\n` +
+      `  • *${p}gc-info / ${p}gc-link / ${p}gc-close / ${p}gc-open*\n` +
+      `    Info, tautan, dan pengaturan grup (perintah pengelolaan grup memerlukan admin).\n\n` +
+      `  • *${p}gc-add / ${p}gc-kick / ${p}gc-promote / ${p}gc-demote*\n` +
+      `    Kelola anggota grup dengan tag, reply, atau nomor.\n\n` +
+      `  • *${p}gc-desc / ${p}gc-rename / ${p}del*\n` +
+      `    Ubah info grup atau hapus pesan yang dibalas.\n\n` +
+      `  • *${p}join <tautan grup>*\n` +
+      `    Gabungkan bot ke grup dari chat pribadi (khusus owner).\n\n` +
+      `  • *${p}ghstalk <username>*\n` +
+      `    Lihat informasi profil publik GitHub.\n\n` +
+      `  • *${p}ip <alamat IP>*\n` +
+      `    Lihat perkiraan lokasi geografis berdasarkan alamat IP.\n\n` +
       `⚙️ *Batasan Media:*\n` +
       `  • Gambar: Maksimal ${config.maxImageSizeMB}MB\n` +
       `  • Video: Maksimal ${config.maxVideoSizeMB}MB\n` +
@@ -421,7 +443,16 @@ export class CommandRouter {
         }
 
         default:
-          return { handled: false };
+          if (!command) return { handled: false };
+          const pluginResponse = await this.pluginManager.dispatch(command, context, {
+            stickerVM: this.stickerVM,
+            groupVM: this.groupVM,
+            githubVM: this.githubVM,
+            ipstackVM: this.ipstackVM,
+          });
+          return pluginResponse
+            ? { handled: true, ...pluginResponse }
+            : { handled: false };
       }
     } catch (error) {
       this.log.error({ err: error, command }, 'Error saat mengeksekusi routing perintah');

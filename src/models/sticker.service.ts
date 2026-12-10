@@ -112,6 +112,46 @@ export function createStickerExif(packName: string, authorName: string, categori
   return Buffer.concat([tiffHeader, ifdCount, tag, nextIfd, jsonBuf]);
 }
 
+export interface StickerExifMetadata {
+  packName?: string;
+  publisher?: string;
+  emojis?: string[];
+}
+
+export function parseStickerExifMetadata(exif: Uint8Array): StickerExifMetadata | null {
+  const raw = Buffer.from(exif).toString('utf8');
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start < 0 || end < start) return null;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+
+  const metadata = parsed as Record<string, unknown>;
+  const packName = typeof metadata['sticker-pack-name'] === 'string'
+    ? metadata['sticker-pack-name']
+    : undefined;
+  const publisher = typeof metadata['sticker-pack-publisher'] === 'string'
+    ? metadata['sticker-pack-publisher']
+    : undefined;
+  const emojis = Array.isArray(metadata.emojis)
+    ? metadata.emojis.filter((emoji): emoji is string => typeof emoji === 'string')
+    : undefined;
+  if (!packName && !publisher && !emojis?.length) return null;
+  return { packName, publisher, emojis };
+}
+
+export async function readStickerExifMetadata(input: Buffer): Promise<StickerExifMetadata | null> {
+  const image = new webp.Image();
+  await image.load(input);
+  return image.exif ? parseStickerExifMetadata(image.exif) : null;
+}
+
 /**
  * Menyisipkan metadata EXIF (packname & author) ke dalam file WebP murni
  */

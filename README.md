@@ -11,6 +11,19 @@ Bot WhatsApp otomatis untuk pembuatan stiker (gambar, video, GIF, dan stiker ber
   - Konversi video / GIF / WebM / dokumen WebP animasi menjadi stiker animasi WebP (maksimal 10 detik, menggunakan ladder resolusi adaptif agar ukuran selalu `< 1MB` sesuai standar WhatsApp).
   - Mendukung balas stiker yang ada untuk mengganti metadata Pack & Author.
   - Kustomisasi metadata stiker (Pack Name & Author) langsung lewat perintah, contoh: `.s Kucing Lucu | By Sensei`.
+  - Membaca metadata pack dan pembuat dari stiker melalui `.exif` (balas stiker; diproses lokal).
+- 👥 **Pengelolaan Grup**:
+  - Atur izin kirim pesan dan edit info grup, kelola anggota/admin, tautan undangan, info grup, dan hapus pesan yang dibalas.
+  - Perintah perubahan grup memerlukan pengirim sebagai admin dan bot sebagai admin. `.join` hanya dapat dipakai owner dari chat pribadi.
+- 🐙 **Profil GitHub (`.ghstalk`)**:
+  - Menampilkan informasi profil publik melalui GitHub REST API resmi.
+- 🧩 **Plugin Modular & Hot-Reload**:
+  - Command tambahan dapat dibuat sebagai plugin di `src/plugins/`; perubahan plugin dimuat ulang tanpa restart.
+- 🛡️ **Pengiriman Lebih Terkendali**:
+  - Bot mensimulasikan status mengetik untuk balasan teks, membatasi laju pesan keluar, dan memberi jeda acak saat reconnect.
+  - Ini mengurangi lonjakan trafik, tetapi tidak menjamin akun bebas dari pembatasan atau banned WhatsApp.
+- ⚡ **Fast-Path Pesan Masuk**:
+  - Pesan diproses lewat antrean terbatas dengan urutan per chat tetap terjaga, agar satu grup ramai tidak menahan chat lain.
 - 🔊 **Stiker Bersuara / Sound Sticker (`.som` / `.ss`)**:
   - Mengubah video / GIF / dokumen WebM yang memiliki audio menjadi stiker animasi WhatsApp yang dapat mengeluarkan suara saat diketuk.
   - Menggunakan kompresi adaptif agar ukuran WebP stiker tetap di bawah **500 KB** dan audio Ogg Opus di bawah **256 KB**.
@@ -93,9 +106,36 @@ Saat `npm start` dijalankan, bot akan menampilkan **menu interaktif bernomor**:
 
 ### Penyimpanan SQLite
 
-Ban, daftar moderator, mode bot, dan status welcome per grup disimpan di `data/settings.db`. SQLite berjalan di dalam proses bot, sehingga tidak perlu Docker, MongoDB, atau koneksi internet untuk mengakses database. Data tetap ada setelah bot dimulai ulang.
+Ban, daftar moderator, mode bot, dan status welcome per grup disimpan di `data/settings.db` menggunakan Sequelize ORM dengan SQLite. Database tetap lokal—tidak perlu Docker, MongoDB, atau server terpisah.
 
-Untuk backup, hentikan bot lalu salin `data/settings.db` ke lokasi aman. Path dapat diubah dengan `SETTINGS_DB_PATH` di `.env`. File database dan file sementara terkait sudah dikecualikan dari Git. Jika sebelumnya memakai MongoDB, datanya tidak otomatis dipindahkan; konfigurasi baru akan mulai dengan database SQLite lokal.
+Saat upgrade, tabel dan kolom yang sudah ada dipertahankan sehingga file SQLite dari versi sebelumnya dapat digunakan. Tetap hentikan bot dan buat salinan `data/settings.db` sebelum upgrade. Path dapat diubah dengan `SETTINGS_DB_PATH` di `.env`; file database dikecualikan dari Git.
+
+SQLite memakai driver native `sqlite3`. Skrip setup Termux juga memasang Python, Make, Clang, dan pkg-config untuk membangun driver jika paket prebuilt tidak tersedia.
+
+## 🧩 Plugin dan Hot-Reload
+
+Tambahkan command baru sebagai file `src/plugins/nama.plugin.ts` yang mengekspor plugin default:
+
+```ts
+import type { CommandPlugin } from './plugin.types.js';
+
+const plugin: CommandPlugin = {
+  name: 'hello',
+  commands: ['hello'],
+  handle: async (context) => ({
+    isMenu: true,
+    menuText: `Halo, ${context.senderId}!`,
+  }),
+};
+
+export default plugin;
+```
+
+Plugin dimuat saat startup. Perubahan atau penambahan file plugin TypeScript akan dipantau dan diterapkan otomatis (sekitar 150 ms debounce); hapus file untuk melepas command-nya. Command inti tetap memiliki prioritas atas plugin. Plugin menjalankan kode lokal dengan hak penuh proses bot, jadi hanya tambahkan plugin dari sumber tepercaya.
+
+## 🛡️ Pacing dan Pemrosesan Pesan
+
+Pengiriman keluar diserialisasi dengan jeda minimum, dan balasan teks menampilkan status composing sebelum dikirim. Sesi yang dimulai bersamaan dijadwalkan bertahap, sementara reconnect diberi jitter. Pesan masuk diproses dengan concurrency terbatas dan tetap berurutan per chat; antrean memiliki batas agar penggunaan memori tidak tumbuh tanpa kendali. Teknik ini bukan jaminan anti-ban—patuhi kebijakan WhatsApp dan hindari pengiriman massal.
 
 ---
 
@@ -184,6 +224,7 @@ npm start
 | `.s` / `.stiker` | Mengubah gambar/video/GIF/WebM/WebP menjadi stiker biasa (bisa tambah waktu mulai, misal `.s 0:05`) | Kirim media/dokumen dengan caption `.s` atau balas dengan `.s` |
 | `.scrop` | Sama seperti `.s`, namun crop penuh 1:1 tanpa ruang kosong | Balas media dengan `.scrop` |
 | `.toimg` | Mengubah stiker statis kembali menjadi gambar PNG | Balas stiker dengan `.toimg` |
+| `.exif` | Membaca nama pack, pembuat, dan emoji metadata stiker | Balas stiker dengan `.exif` |
 | `.s Pack \| Author` | Stiker dengan nama pack & pembuat kustom | `.s Stiker Lucu \| Mas Sensei` |
 | `.som` / `.ss` | Mengubah video/GIF/dokumen WebM menjadi **stiker bersuara** | Balas video/WebM dengan `.som` atau `.ss` |
 | `.som Pack \| Author` | Stiker bersuara dengan pack & author kustom | `.som Lucu Banget \| Mas Sensei` |
@@ -204,8 +245,23 @@ npm start
 | `.mod add` / `.mod remove` | Menambah atau menghapus moderator bot (khusus owner) | `.mod add @pengguna` |
 | `.mode public/private/self` | Mengatur akses command: semua pengguna, owner/mod, atau owner saja | `.mode private` |
 | `.welcome on/off` | Mengaktifkan atau menonaktifkan pesan welcome/goodbye grup (admin grup atau owner/mod) | `.welcome on` |
+| `.gc-info` | Menampilkan subjek, jumlah anggota/admin, tanggal dibuat, dan deskripsi grup | `.gc-info` |
+| `.gc-link` / `.gc-reset` | Menampilkan tautan undangan atau mencabut tautan lama dan membuat yang baru | `.gc-link` |
+| `.gc-close` / `.gc-open` | Membatasi atau membuka pengiriman pesan untuk anggota grup | `.gc-close` |
+| `.gc-lock` / `.gc-unlock` | Membatasi atau membuka perubahan info grup | `.gc-lock` |
+| `.gc-add` / `.gc-kick` | Menambahkan atau mengeluarkan anggota (tag, reply, atau nomor) | `.gc-add @pengguna` |
+| `.gc-promote` / `.gc-demote` | Mengangkat atau mencabut admin anggota (tag, reply, atau nomor) | `.gc-promote @pengguna` |
+| `.gc-desc` / `.gc-rename` | Mengubah deskripsi atau nama grup | `.gc-desc Deskripsi baru` |
+| `.del` | Menghapus pesan yang dibalas; pengirim dan bot harus admin | Balas pesan dengan `.del` |
+| `.join <tautan>` | Membuat bot bergabung ke grup melalui tautan undangan (khusus owner, lewat chat pribadi) | `.join https://chat.whatsapp.com/...` |
+| `.ghstalk <username>` | Menampilkan data profil publik GitHub | `.ghstalk octocat` |
+| `.ip <alamat IP>` | Menampilkan perkiraan lokasi geografis berdasarkan IP menggunakan IPstack | `.ip 8.8.8.8` |
 
 Ban, daftar moderator, mode bot, dan status welcome per grup disimpan di SQLite dan bertahan setelah restart. Path database default adalah `data/settings.db`; atur `SETTINGS_DB_PATH` dan `BOT_OWNER_JIDS` di `.env` bila perlu. Mode default adalah `public`; chatbot AI tidak termasuk dalam fitur yang diambil.
+
+Perintah `.ip` memerlukan API key IPstack gratis. Daftar di [ipstack.com](https://ipstack.com/signup/free/), lalu isi `IPSTACK_ACCESS_KEY` di `.env` (jangan bagikan atau commit key tersebut). Paket gratis saat ini mencakup 100 permintaan per bulan; hasil lookup yang sama disimpan dalam cache selama 24 jam. Data lokasi IP bersifat perkiraan, bukan lokasi pasti seseorang.
+
+Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan karena endpoint yang diperiksa menolak permintaan (`403`). Tema grup protokol khusus juga dilewati karena belum dapat diverifikasi. Aset visual dari repo sumber tidak digunakan.
 
 ---
 
@@ -308,3 +364,4 @@ TypeScript 7.x menggunakan binary native yang tidak tersedia untuk Android ARM64
 - Fitur stiker bersuara (Sound Sticker wrapper, sidecar encoder, dan struktur protobuf) diadaptasi dari proyek sumber terbuka [coelhobugado/whatsapp-figurinhas-com-som](https://github.com/coelhobugado/whatsapp-figurinhas-com-som) yang dirilis di bawah lisensi MIT.
 - Konsep command game (Tic-Tac-Toe, Hangman, Bomb, dan Trivia) diadaptasi secara implementasi ulang dari [CodeWithTayyab96/Optimus-Bot](https://github.com/CodeWithTayyab96/Optimus-Bot), yang dirilis di bawah lisensi ISC.
 - Konsep persistensi konfigurasi bot terinspirasi dari [FantoX/Atlas-MD](https://github.com/FantoX/Atlas-MD) yang dirilis di bawah lisensi MIT.
+- Konsep fitur grup, metadata stiker, dan profil publik diadaptasi secara implementasi ulang dari [ShirokamiRyzen/Ryzumi-WABot-V2](https://github.com/ShirokamiRyzen/Ryzumi-WABot-V2), yang dirilis di bawah lisensi MIT; artwork dan aset visual repo tersebut tidak disertakan.

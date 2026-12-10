@@ -138,15 +138,19 @@ export class SessionManagerViewModel {
    * Menjalankan semua sesi tersimpan yang tidak berstatus logged-out
    */
   async startAllSaved(): Promise<void> {
-    const items = Object.values(sessionStore.getState().sessions);
+    const items = Object.values(sessionStore.getState().sessions)
+      .filter((session) => session.status !== 'logged-out' && !this.isActive(session.id));
     await Promise.allSettled(
-      items
-        .filter((s) => s.status !== 'logged-out' && !this.isActive(s.id))
-        .map((s) =>
-          this.start(s.id).catch((err) => {
-            logger.error({ err, session: s.id }, 'Gagal menjalankan sesi tersimpan');
-          })
-        )
+      items.map(async (session, index) => {
+        if (index > 0) {
+          await new Promise<void>((resolve) => setTimeout(resolve, index * 1000));
+        }
+        try {
+          await this.start(session.id);
+        } catch (err) {
+          logger.error({ err, session: session.id }, 'Gagal menjalankan sesi tersimpan');
+        }
+      })
     );
   }
 

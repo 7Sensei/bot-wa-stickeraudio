@@ -1,6 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import initSqlJs, { type Database as SqlJsDatabase } from 'sql.js';
+import {
+  DataTypes,
+  Model,
+  Sequelize,
+  type Optional,
+} from 'sequelize';
 
 export type BotMode = 'public' | 'private' | 'self';
 
@@ -27,45 +32,82 @@ export function normalizeSettingsJid(value: string): string {
   return digits ? `${digits}@s.whatsapp.net` : '';
 }
 
-export class SQLiteSettingsRepository implements SettingsRepository {
-  private database: SqlJsDatabase | null = null;
-  private databasePath = '';
+interface UserAttributes {
+  jid: string;
+  banned: boolean;
+  moderator: boolean;
+}
+
+class User extends Model<UserAttributes, Optional<UserAttributes, 'banned' | 'moderator'>>
+  implements UserAttributes {
+  declare jid: string;
+  declare banned: boolean;
+  declare moderator: boolean;
+}
+
+interface GroupAttributes {
+  group_id: string;
+  welcome_enabled: boolean;
+}
+
+class Group extends Model<GroupAttributes, Optional<GroupAttributes, 'welcome_enabled'>>
+  implements GroupAttributes {
+  declare group_id: string;
+  declare welcome_enabled: boolean;
+}
+
+interface SystemSettingAttributes {
+  key: string;
+  value: string;
+}
+
+class SystemSetting extends Model<SystemSettingAttributes, SystemSettingAttributes>
+  implements SystemSettingAttributes {
+  declare key: string;
+  declare value: string;
+}
+
+function initializeModels(sequelize: Sequelize): void {
+  User.init({
+    jid: { type: DataTypes.TEXT, primaryKey: true },
+    banned: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    moderator: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+  }, { sequelize, tableName: 'users', timestamps: false });
+
+  Group.init({
+    group_id: { type: DataTypes.TEXT, primaryKey: true },
+    welcome_enabled: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+  }, { sequelize, tableName: 'groups', timestamps: false });
+
+  SystemSetting.init({
+    key: { type: DataTypes.TEXT, primaryKey: true },
+    value: { type: DataTypes.TEXT, allowNull: false },
+  }, { sequelize, tableName: 'system_settings', timestamps: false });
+}
+
+export class SequelizeSettingsRepository implements SettingsRepository {
+  private database: Sequelize | null = null;
 
   async connect(databasePath: string): Promise<void> {
-    if (this.database) throw new Error('SQLite settings repository sudah terhubung.');
+    if (this.database) throw new Error('Sequelize settings repository sudah terhubung.');
 
     const resolvedPath = path.resolve(databasePath);
     fs.mkdirSync(path.dirname(resolvedPath), { recursive: true });
-
-    const SQL = await initSqlJs();
-    const database = fs.existsSync(resolvedPath)
-      ? new SQL.Database(fs.readFileSync(resolvedPath))
-      : new SQL.Database();
+    const database = new Sequelize({
+      dialect: 'sqlite',
+      storage: resolvedPath,
+      logging: false,
+      pool: { max: 1, min: 0, idle: 10_000 },
+    });
 
     try {
-      database.run(`
-        CREATE TABLE IF NOT EXISTS users (
-          jid TEXT PRIMARY KEY,
-          banned INTEGER NOT NULL DEFAULT 0,
-          moderator INTEGER NOT NULL DEFAULT 0
-        );
-        CREATE TABLE IF NOT EXISTS groups (
-          group_id TEXT PRIMARY KEY,
-          welcome_enabled INTEGER NOT NULL DEFAULT 0
-        );
-        CREATE TABLE IF NOT EXISTS system_settings (
-          key TEXT PRIMARY KEY,
-          value TEXT NOT NULL
-        );
-      `);
-
-      this.persist(database, resolvedPath);
+      initializeModels(database);
+      await database.authenticate();
+      await database.query('PRAGMA busy_timeout = 5000');
+      await database.sync();
       this.database = database;
-      this.databasePath = resolvedPath;
     } catch (error) {
-      this.database = null;
-      this.databasePath = '';
-      database.close();
+      await database.close();
       throw error;
     }
   }
@@ -73,95 +115,89 @@ export class SQLiteSettingsRepository implements SettingsRepository {
   async close(): Promise<void> {
     const database = this.database;
     this.database = null;
-    this.databasePath = '';
-    database?.close();
+    if (database) await database.close();
   }
 
-  private get db(): SqlJsDatabase {
-    if (!this.database) throw new Error('SQLite settings repository belum terhubung.');
+  private get db(): Sequelize {
+    if (!this.database) throw new Error('Sequelize settings repository belum terhubung.');
     return this.database;
   }
 
-  private persist(
-    database: SqlJsDatabase = this.db,
-    destinationPath: string = this.databasePath
-  ): void {
-    const temporaryPath = `${destinationPath}.${process.pid}.tmp`;
-    fs.writeFileSync(temporaryPath, Buffer.from(database.export()));
-    try {
-      fs.renameSync(temporaryPath, destinationPath);
-    } finally {
-      if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
-    }
+  private assertConnected(): void {
+    void this.db;
   }
 
   async isBanned(jid: string): Promise<boolean> {
+    this.assertConnected();
     const normalized = normalizeSettingsJid(jid);
     if (!normalized) return false;
-    const result = this.db.exec('SELECT banned FROM users WHERE jid = ?', [normalized]);
-    return result[0]?.values[0]?.[0] === 1;
+    const user = await User.findByPk(normalized, { attributes: ['banned'] });
+    return user?.banned === true;
   }
 
   async setBanned(jid: string, banned: boolean): Promise<void> {
+    this.assertConnected();
     const normalized = normalizeSettingsJid(jid);
     if (!normalized) throw new Error('JID pengguna tidak valid.');
-    this.db.run(
-      `INSERT INTO users (jid, banned) VALUES (?, ?)
-       ON CONFLICT(jid) DO UPDATE SET banned = excluded.banned`,
-      [normalized, banned ? 1 : 0]
-    );
-    this.persist();
+    const [user] = await User.findOrCreate({
+      where: { jid: normalized },
+      defaults: { jid: normalized, banned: false, moderator: false },
+    });
+    await user.update({ banned });
   }
 
   async isModerator(jid: string): Promise<boolean> {
+    this.assertConnected();
     const normalized = normalizeSettingsJid(jid);
     if (!normalized) return false;
-    const result = this.db.exec('SELECT moderator FROM users WHERE jid = ?', [normalized]);
-    return result[0]?.values[0]?.[0] === 1;
+    const user = await User.findByPk(normalized, { attributes: ['moderator'] });
+    return user?.moderator === true;
   }
 
   async setModerator(jid: string, moderator: boolean): Promise<void> {
+    this.assertConnected();
     const normalized = normalizeSettingsJid(jid);
     if (!normalized) throw new Error('JID pengguna tidak valid.');
-    this.db.run(
-      `INSERT INTO users (jid, moderator) VALUES (?, ?)
-       ON CONFLICT(jid) DO UPDATE SET moderator = excluded.moderator`,
-      [normalized, moderator ? 1 : 0]
-    );
-    this.persist();
+    const [user] = await User.findOrCreate({
+      where: { jid: normalized },
+      defaults: { jid: normalized, banned: false, moderator: false },
+    });
+    await user.update({ moderator });
   }
 
   async getMode(): Promise<BotMode> {
-    const result = this.db.exec("SELECT value FROM system_settings WHERE key = 'mode'");
-    const mode = result[0]?.values[0]?.[0];
+    this.assertConnected();
+    const setting = await SystemSetting.findByPk('mode');
+    const mode = setting?.value;
     if (mode === 'public' || mode === 'private' || mode === 'self') return mode;
-    if (mode === undefined) return 'public';
+    if (mode === null || mode === undefined) return 'public';
     throw new Error('Mode bot di database SQLite tidak valid.');
   }
 
   async setMode(mode: BotMode): Promise<void> {
-    this.db.run(
-      `INSERT INTO system_settings (key, value) VALUES ('mode', ?)
-       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-      [mode]
-    );
-    this.persist();
+    this.assertConnected();
+    const [setting] = await SystemSetting.findOrCreate({
+      where: { key: 'mode' },
+      defaults: { key: 'mode', value: mode },
+    });
+    await setting.update({ value: mode });
   }
 
   async isWelcomeEnabled(groupId: string): Promise<boolean> {
-    const result = this.db.exec('SELECT welcome_enabled FROM groups WHERE group_id = ?', [groupId]);
-    return result[0]?.values[0]?.[0] === 1;
+    this.assertConnected();
+    const group = await Group.findByPk(groupId, { attributes: ['welcome_enabled'] });
+    return group?.welcome_enabled === true;
   }
 
   async setWelcomeEnabled(groupId: string, enabled: boolean): Promise<void> {
+    this.assertConnected();
     if (!groupId.endsWith('@g.us')) throw new Error('Pengaturan welcome hanya berlaku di grup.');
-    this.db.run(
-      `INSERT INTO groups (group_id, welcome_enabled) VALUES (?, ?)
-       ON CONFLICT(group_id) DO UPDATE SET welcome_enabled = excluded.welcome_enabled`,
-      [groupId, enabled ? 1 : 0]
-    );
-    this.persist();
+    const [group] = await Group.findOrCreate({
+      where: { group_id: groupId },
+      defaults: { group_id: groupId, welcome_enabled: false },
+    });
+    await group.update({ welcome_enabled: enabled });
   }
 }
 
-export const settingsRepository = new SQLiteSettingsRepository();
+export const settingsRepository = new SequelizeSettingsRepository();

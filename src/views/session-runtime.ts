@@ -8,6 +8,7 @@ import { IvanViewModel } from '../viewmodels/ivan.vm.js';
 import { TebakViewModel } from '../viewmodels/tebak.vm.js';
 import { GameViewModel } from '../viewmodels/game.vm.js';
 import { SettingsViewModel } from '../viewmodels/settings.vm.js';
+import { GroupViewModel } from '../viewmodels/group.vm.js';
 import { settingsRepository } from '../models/settings.repository.js';
 import { CommandRouter } from '../viewmodels/router.js';
 import { WhatsAppView, type WASocket } from './whatsapp.view.js';
@@ -44,8 +45,18 @@ export function createSessionRuntime(
   const tebakVM = new TebakViewModel(tebakRepo, questionRepo, config.tebakAnswerWindowSec * 1000, log);
   const gameVM = new GameViewModel();
   const settingsVM = new SettingsViewModel(settingsRepository, config.botOwnerJids);
-  const router = new CommandRouter(stickerVM, audioVM, log, ivanVM, tebakVM, gameVM, settingsVM);
   const whatsAppView = new WhatsAppView(stStore, auStore, log);
+  const groupVM = new GroupViewModel(whatsAppView);
+  const router = new CommandRouter(
+    stickerVM,
+    audioVM,
+    log,
+    ivanVM,
+    tebakVM,
+    gameVM,
+    settingsVM,
+    groupVM
+  );
   questionRepo.setExpirationHandler(({ chatId, kind }) => {
     const text =
       kind === 'trivia'

@@ -10,8 +10,8 @@ echo "📦 Memperbarui repository Termux..."
 pkg update && pkg upgrade -y
 
 # 2. Install dependensi sistem yang dibutuhkan
-echo "📦 Menginstal Node.js LTS, Git, FFmpeg, dan LibWebP..."
-pkg install nodejs-lts git ffmpeg libwebp -y
+echo "📦 Menginstal Node.js LTS, Git, FFmpeg, LibWebP, dan alat build SQLite..."
+pkg install nodejs-lts git ffmpeg libwebp python make clang pkg-config -y
 
 # 3. Install dependensi proyek Node.js
 echo "📦 Menginstal dependensi Node.js..."

@@ -6,6 +6,7 @@ import { sessionManagerVM } from './viewmodels/session-manager.vm.js';
 import { CliMenuView } from './views/cli-menu.view.js';
 import { config } from './config/index.js';
 import { normalizeSettingsJid, settingsRepository } from './models/settings.repository.js';
+import { commandPluginManager } from './plugins/plugin-manager.js';
 
 interface CliArgs {
   sessionId?: string;
@@ -43,13 +44,15 @@ async function bootstrap(): Promise<void> {
     throw new Error('BOT_OWNER_JIDS wajib diisi dengan minimal satu JID owner sebelum bot dijalankan.');
   }
   await settingsRepository.connect(config.settingsDatabasePath);
-  logger.info({ database: config.settingsDatabasePath }, 'Database SQLite settings terhubung');
+  logger.info({ database: config.settingsDatabasePath }, 'Database Sequelize SQLite terhubung');
+  await commandPluginManager.start();
 
   // 2. Migrasi sesi lama (jika ada) dan muat seluruh sesi tersimpan
   try {
     await sessionManagerVM.init();
   } catch (err) {
     logger.error({ err }, 'Gagal menginisialisasi penyimpanan sesi');
+    await commandPluginManager.stop();
     await settingsRepository.close();
     console.error(`❌ ${(err as Error).message}`);
     process.exit(1);
@@ -64,10 +67,11 @@ async function bootstrap(): Promise<void> {
     logger.info('Menutup semua sesi WhatsApp dengan rapi...');
     menuView?.close();
     await sessionManagerVM.stopAll();
+    await commandPluginManager.stop();
     try {
       await settingsRepository.close();
     } catch (err) {
-      logger.error({ err }, 'Gagal menutup database SQLite settings dengan bersih');
+      logger.error({ err }, 'Gagal menutup database Sequelize SQLite dengan bersih');
     }
     process.exit(0);
   };

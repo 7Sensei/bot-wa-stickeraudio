@@ -3,6 +3,7 @@ import makeWASocket, {
   DisconnectReason,
   fetchLatestWaWebVersion,
   fetchLatestBaileysVersion,
+  type WAMessage,
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import { config } from '../config/index.js';
@@ -11,6 +12,8 @@ import {
   extractMessageText,
   extractMediaInfo,
   extractQuotedParticipant,
+  extractQuotedMessageId,
+  extractQuotedMessageType,
   extractMentionedJids,
   type ParsedCommand,
 } from '../utils/message-extractor.js';
@@ -18,6 +21,8 @@ import { createSessionRuntime, type SessionRuntime } from '../views/session-runt
 import { resolveSessionDir } from './session.repository.js';
 import type { SessionStatus } from '../stores/session.store.js';
 import { normalizeSettingsJid } from './settings.repository.js';
+import { FastPathQueue } from '../utils/fast-path-queue.js';
+import { commandPluginManager } from '../plugins/plugin-manager.js';
 
 export interface WhatsAppConnectionOptions {
   sessionId: string;
@@ -77,6 +82,7 @@ export function createWhatsAppConnection(
   let runtime: SessionRuntime | null = null;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let pairingTimer: ReturnType<typeof setTimeout> | null = null;
+  const inboundQueue = new FastPathQueue(4, 1000);
   let stopped = false;
   let recentCloseTimestamps: number[] = [];
 
@@ -94,6 +100,7 @@ export function createWhatsAppConnection(
   const connect = async (): Promise<void> => {
     if (stopped) return;
 
+    await commandPluginManager.start();
     onStatusChange('connecting');
     log.info('Memulai koneksi sesi WhatsApp...');
 
@@ -137,7 +144,7 @@ export function createWhatsAppConnection(
           const text = update.action === 'add'
             ? `👋 Selamat datang @${number.split('@')[0]} di *${metadata.subject}*!`
             : `👋 @${number.split('@')[0]} telah meninggalkan *${metadata.subject}*.`;
-          await connectionSock.sendMessage(update.id, { text, mentions: [number] });
+          await connectionRuntime.whatsAppView.sendMenu(update.id, text, undefined, [number]);
         }
       } catch (err) {
         log.error({ err, groupId: update.id, action: update.action }, 'Gagal mengirim pesan welcome/goodbye');
@@ -219,7 +226,7 @@ export function createWhatsAppConnection(
             'Error 405: Koneksi ditolak server WhatsApp (sesi/versi WA Web kedaluwarsa).'
           );
         }
-        const delayMs = statusCode === 405 ? 10000 : 3000;
+        const delayMs = (statusCode === 405 ? 10000 : 3000) + Math.floor(Math.random() * 1500);
         log.info(`Menyambung ulang ke WhatsApp dalam ${delayMs / 1000} detik...`);
         reconnectTimer = setTimeout(() => {
           connect().catch((err) => {
@@ -235,173 +242,191 @@ export function createWhatsAppConnection(
       }
     });
 
-    // Penanganan pesan masuk terisolasi ke runtime sesi ini
-    sock.ev.on('messages.upsert', async ({ messages, type }) => {
-      if (stopped || type !== 'notify' || !runtime) return;
+    const processIncomingMessage = async (msg: WAMessage, rawText: string): Promise<void> => {
+      if (stopped || runtime !== connectionRuntime || !msg.message) return;
+
+      const chatId = msg.key.remoteJid || '';
+      const senderId = msg.key.participantAlt ?? msg.key.participant ?? msg.key.remoteJid ?? '';
+      const alternateSenderId = msg.key.participantAlt
+        ? msg.key.participant ?? undefined
+        : undefined;
+      const messageId = msg.key.id || '';
+
+      try {
+        if (!rawText.startsWith(config.prefix)) {
+          if (config.allowedChats.length > 0 && !config.allowedChats.includes(chatId)) return;
+          const gameJudgement = connectionRuntime.gameVM.judgeText({
+            chatId,
+            senderJid: senderId,
+            text: rawText,
+          });
+          if (gameJudgement) {
+            connectionRuntime.whatsAppView.rememberMessage(msg);
+            await connectionRuntime.whatsAppView.sendMenu(
+              chatId,
+              gameJudgement.text,
+              messageId,
+              gameJudgement.mentions
+            );
+            return;
+          }
+          const judgement = connectionRuntime.ivanVM.judge({
+            chatId,
+            senderJid: senderId,
+            text: rawText,
+          });
+          if (!judgement) return;
+
+          connectionRuntime.whatsAppView.rememberMessage(msg);
+          await connectionRuntime.whatsAppView.sendMenu(
+            chatId,
+            judgement.text,
+            messageId,
+            judgement.mentions
+          );
+          return;
+        }
+
+        const rawCommand =
+          rawText.slice(config.prefix.length).trim().split(/\s+/)[0]?.toLowerCase() || '';
+        if (
+          config.allowedChats.length > 0 &&
+          rawCommand !== 'id' &&
+          !config.allowedChats.includes(chatId)
+        ) {
+          log.debug({ chatId, rawCommand }, 'Pesan dari chat tidak terotorisasi, diabaikan');
+          return;
+        }
+
+        let access;
+        try {
+          access = await connectionRuntime.settingsVM.canUseCommands(
+            senderId,
+            alternateSenderId,
+            rawCommand
+          );
+        } catch (err) {
+          log.error({ err, chatId, senderId, command: rawCommand }, 'Gagal memeriksa izin command dari database');
+          await connectionRuntime.whatsAppView.sendMenu(
+            chatId,
+            '❌ Pengaturan bot tidak dapat dibaca dari database. Perintah tidak dijalankan.',
+            messageId
+          );
+          return;
+        }
+        if (!access.allowed) {
+          log.debug({ chatId, senderId, command: rawCommand, reason: access.reason }, 'Perintah diabaikan oleh kebijakan akses');
+          let denialMessage: string;
+          switch (access.reason) {
+            case 'banned':
+              denialMessage = '❌ Anda tidak diizinkan menggunakan perintah bot.';
+              break;
+            case 'private':
+              denialMessage = '🔒 Bot sedang dalam mode private; hanya owner dan moderator yang dapat menggunakan perintah.';
+              break;
+            case 'self':
+              denialMessage = '🔒 Bot sedang dalam mode self; hanya owner yang dapat menggunakan perintah.';
+              break;
+            default:
+              denialMessage = '';
+          }
+          if (denialMessage) {
+            await connectionRuntime.whatsAppView.sendMenu(chatId, denialMessage, messageId);
+          }
+          return;
+        }
+
+        const isGroup = chatId.endsWith('@g.us');
+        let isGroupAdmin = false;
+        let isBotAdmin = false;
+        if (
+          isGroup &&
+          (rawCommand === 'welcome' || commandPluginManager.requiresGroupMetadata(rawCommand))
+        ) {
+          try {
+            const metadata = await connectionSock.groupMetadata(chatId);
+            const senderIds = [senderId, alternateSenderId]
+              .filter((jid): jid is string => Boolean(jid))
+              .map(normalizeSettingsJid);
+            const botIds = [connectionSock.user?.id]
+              .filter((jid): jid is string => Boolean(jid))
+              .map(normalizeSettingsJid);
+            isGroupAdmin = metadata.participants.some((participant) =>
+              (participant.admin === 'admin' || participant.admin === 'superadmin') &&
+              senderIds.includes(normalizeSettingsJid(participant.id))
+            );
+            isBotAdmin = metadata.participants.some((participant) =>
+              (participant.admin === 'admin' || participant.admin === 'superadmin') &&
+              botIds.includes(normalizeSettingsJid(participant.id))
+            );
+          } catch (err) {
+            log.error({ err, chatId, senderId }, 'Gagal memverifikasi admin grup');
+            await connectionRuntime.whatsAppView.sendMenu(
+              chatId,
+              '❌ Admin grup tidak dapat diverifikasi. Coba perintah ini lagi.',
+              messageId
+            );
+            return;
+          }
+        }
+
+        connectionRuntime.whatsAppView.rememberMessage(msg);
+        const media = extractMediaInfo(msg);
+        const quotedParticipant = extractQuotedParticipant(msg.message);
+        const quotedMessageId = extractQuotedMessageId(msg.message);
+        const quotedMessageType = extractQuotedMessageType(msg.message);
+        const mentionedJids = extractMentionedJids(msg.message);
+        const context: ParsedCommand = {
+          chatId,
+          senderId,
+          messageId,
+          command: '',
+          args: [],
+          rawText,
+          quotedParticipant,
+          quotedMessageId,
+          quotedMessageType,
+          mentionedJids,
+          alternateSenderId,
+          isGroup,
+          isGroupAdmin,
+          isBotAdmin,
+          isOwner: connectionRuntime.settingsVM.isOwnerUser(senderId, alternateSenderId),
+          media,
+        };
+
+        const result = await connectionRuntime.router.route(context);
+        if (result.image) {
+          await connectionRuntime.whatsAppView.sendImage(
+            chatId,
+            result.image,
+            result.menuText || '',
+            messageId
+          );
+        } else if (result.isMenu && result.menuText) {
+          await connectionRuntime.whatsAppView.sendMenu(
+            chatId,
+            result.menuText,
+            messageId,
+            result.mentions
+          );
+        }
+      } catch (err) {
+        log.error({ err, msgId: msg.key.id }, 'Error saat menangani pesan masuk');
+      }
+    };
+
+    connectionSock.ev.on('messages.upsert', ({ messages, type }) => {
+      if (stopped || type !== 'notify' || runtime !== connectionRuntime) return;
 
       for (const msg of messages) {
         if (!msg.message || msg.key.fromMe) continue;
-
-        try {
-          const rawText = extractMessageText(msg.message);
-          const chatId = msg.key.remoteJid || '';
-          const senderId = msg.key.participantAlt ?? msg.key.participant ?? msg.key.remoteJid ?? '';
-          const alternateSenderId = msg.key.participantAlt
-            ? msg.key.participant ?? undefined
-            : undefined;
-          const messageId = msg.key.id || '';
-
-          // Jalur pesan teks biasa (bukan perintah): nilai sebagai kandidat jawaban .ivan jika aktif
-          if (!rawText.startsWith(config.prefix)) {
-            if (!rawText) continue;
-            if (config.allowedChats.length > 0 && !config.allowedChats.includes(chatId)) {
-              continue;
-            }
-            const gameJudgement = runtime.gameVM.judgeText({
-              chatId,
-              senderJid: senderId,
-              text: rawText,
-            });
-            if (gameJudgement) {
-              runtime.whatsAppView.rememberMessage(msg);
-              await runtime.whatsAppView.sendMenu(
-                chatId,
-                gameJudgement.text,
-                messageId,
-                gameJudgement.mentions
-              );
-              continue;
-            }
-            const judgement = runtime.ivanVM.judge({
-              chatId,
-              senderJid: senderId,
-              text: rawText,
-            });
-            if (!judgement) continue;
-
-            runtime.whatsAppView.rememberMessage(msg);
-            await runtime.whatsAppView.sendMenu(
-              chatId,
-              judgement.text,
-              messageId,
-              judgement.mentions
-            );
-            continue;
-          }
-
-          const rawCommand =
-            rawText.slice(config.prefix.length).trim().split(/\s+/)[0]?.toLowerCase() || '';
-
-          // Filter whitelist ALLOWED_CHATS (kecualikan .id)
-          if (
-            config.allowedChats.length > 0 &&
-            rawCommand !== 'id' &&
-            !config.allowedChats.includes(chatId)
-          ) {
-            log.debug({ chatId, rawCommand }, 'Pesan dari chat tidak terotorisasi, diabaikan');
-            continue;
-          }
-
-          let access;
-          try {
-            access = await runtime.settingsVM.canUseCommands(
-              senderId,
-              alternateSenderId,
-              rawCommand
-            );
-          } catch (err) {
-            log.error({ err, chatId, senderId, command: rawCommand }, 'Gagal memeriksa izin command dari database');
-            await runtime.whatsAppView.sendMenu(
-              chatId,
-              '❌ Pengaturan bot tidak dapat dibaca dari database. Perintah tidak dijalankan.',
-              messageId
-            );
-            continue;
-          }
-          if (!access.allowed) {
-            log.debug({ chatId, senderId, command: rawCommand, reason: access.reason }, 'Perintah diabaikan oleh kebijakan akses');
-            let denialMessage: string;
-            switch (access.reason) {
-              case 'banned':
-                denialMessage = '❌ Anda tidak diizinkan menggunakan perintah bot.';
-                break;
-              case 'private':
-                denialMessage = '🔒 Bot sedang dalam mode private; hanya owner dan moderator yang dapat menggunakan perintah.';
-                break;
-              case 'self':
-                denialMessage = '🔒 Bot sedang dalam mode self; hanya owner yang dapat menggunakan perintah.';
-                break;
-              default:
-                denialMessage = '';
-            }
-            if (denialMessage) {
-              await runtime.whatsAppView.sendMenu(chatId, denialMessage, messageId);
-            }
-            continue;
-          }
-
-          const isGroup = chatId.endsWith('@g.us');
-          let isGroupAdmin = false;
-          if (isGroup && rawCommand === 'welcome') {
-            try {
-              const metadata = await sock!.groupMetadata(chatId);
-              const senderIds = [senderId, alternateSenderId]
-                .filter((jid): jid is string => Boolean(jid))
-                .map(normalizeSettingsJid);
-              isGroupAdmin = metadata.participants.some((participant) =>
-                (participant.admin === 'admin' || participant.admin === 'superadmin') &&
-                senderIds.includes(normalizeSettingsJid(participant.id))
-              );
-            } catch (err) {
-              log.error({ err, chatId, senderId }, 'Gagal memverifikasi admin grup');
-              await runtime.whatsAppView.sendMenu(
-                chatId,
-                '❌ Admin grup tidak dapat diverifikasi. Coba perintah ini lagi.',
-                messageId
-              );
-              continue;
-            }
-          }
-
-          runtime.whatsAppView.rememberMessage(msg);
-          const media = extractMediaInfo(msg);
-          const quotedParticipant = extractQuotedParticipant(msg.message);
-          const mentionedJids = extractMentionedJids(msg.message);
-
-          const context: ParsedCommand = {
-            chatId,
-            senderId,
-            messageId,
-            command: '',
-            args: [],
-            rawText,
-            quotedParticipant,
-            mentionedJids,
-            alternateSenderId,
-            isGroup,
-            isGroupAdmin,
-            media,
-          };
-
-          const result = await runtime.router.route(context);
-          if (result.image) {
-            await runtime.whatsAppView.sendImage(
-              chatId,
-              result.image,
-              result.menuText || '',
-              messageId
-            );
-          } else if (result.isMenu && result.menuText) {
-            await runtime.whatsAppView.sendMenu(
-              chatId,
-              result.menuText,
-              messageId,
-              result.mentions
-            );
-          }
-        } catch (err) {
-          log.error({ err, msgId: msg.key.id }, 'Error saat menangani pesan masuk');
-        }
+        const rawText = extractMessageText(msg.message);
+        if (!rawText) continue;
+        const chatId = msg.key.remoteJid || '';
+        void inboundQueue.enqueue(chatId, () => processIncomingMessage(msg, rawText)).catch((err) => {
+          log.error({ err, chatId, msgId: msg.key.id }, 'Pesan masuk tidak dapat masuk ke antrean fast-path');
+        });
       }
     });
   };

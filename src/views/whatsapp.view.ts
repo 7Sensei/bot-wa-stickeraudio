@@ -2,8 +2,13 @@ import type makeWASocket from '@whiskeysockets/baileys';
 import type { WAMessage } from '@whiskeysockets/baileys';
 import { stickerStore, type StickerStore } from '../stores/sticker.store.js';
 import { audioStore, type AudioStore } from '../stores/audio.store.js';
-import { sendSoundSticker } from '../models/sound-sticker.service.js';
+import {
+  sendSoundSticker,
+  type SoundStickerInput,
+} from '../models/sound-sticker.service.js';
+import { normalizeSettingsJid } from '../models/settings.repository.js';
 import { logger as defaultLogger } from '../utils/logger.js';
+import { OutboundThrottle } from '../utils/outbound-throttle.js';
 
 export type WASocket = ReturnType<typeof makeWASocket>;
 
@@ -11,6 +16,7 @@ export class WhatsAppView {
   private sock: WASocket | null = null;
   private isSubscribed = false;
   private unsubscribes: (() => void)[] = [];
+  private readonly outboundThrottle = new OutboundThrottle();
 
   constructor(
     private readonly stStore: StickerStore = stickerStore,
@@ -61,6 +67,114 @@ export class WhatsAppView {
     return this.messageCache.get(`${chatId}:${messageId}`);
   }
 
+  private requireSocket(): WASocket {
+    if (!this.sock) throw new Error('Socket WhatsApp belum terhubung.');
+    return this.sock;
+  }
+
+  private async runOutbound<T>(
+    chatId: string,
+    text: string,
+    operation: (sock: WASocket) => Promise<T>
+  ): Promise<T> {
+    return this.outboundThrottle.enqueue(async () => {
+      const sock = this.requireSocket();
+      const shouldType = text.trim().length > 0;
+      if (shouldType) {
+        await this.updatePresence(sock, 'composing', chatId);
+        const typingMs = Math.max(350, Math.min(1600, text.length * 12));
+        await new Promise<void>((resolve) => setTimeout(resolve, typingMs));
+      }
+
+      try {
+        return await operation(sock);
+      } finally {
+        if (shouldType) await this.updatePresence(sock, 'paused', chatId);
+      }
+    });
+  }
+
+  private async updatePresence(
+    sock: WASocket,
+    presence: 'composing' | 'paused',
+    chatId: string
+  ): Promise<void> {
+    try {
+      await sock.sendPresenceUpdate(presence, chatId);
+    } catch (error) {
+      this.log.warn({ err: error, chatId, presence }, 'Gagal memperbarui status typing WhatsApp');
+    }
+  }
+
+  private getOutboundText(content: Parameters<WASocket['sendMessage']>[1]): string {
+    if ('text' in content && typeof content.text === 'string') return content.text;
+    if ('caption' in content && typeof content.caption === 'string') return content.caption;
+    return '';
+  }
+
+  private sendSoundStickerMessage(chatId: string, input: SoundStickerInput): Promise<string> {
+    return this.runOutbound(chatId, '', (sock) => sendSoundSticker(sock, chatId, input));
+  }
+
+  isBotJid(jid: string): boolean {
+    const candidate = normalizeSettingsJid(jid);
+    return Boolean(candidate && normalizeSettingsJid(this.sock?.user?.id || '') === candidate);
+  }
+
+  getGroupMetadata(groupId: string) {
+    return this.requireSocket().groupMetadata(groupId);
+  }
+
+  updateGroupSetting(
+    groupId: string,
+    setting: 'announcement' | 'not_announcement' | 'locked' | 'unlocked'
+  ): Promise<void> {
+    return this.requireSocket().groupSettingUpdate(groupId, setting);
+  }
+
+  updateGroupSubject(groupId: string, subject: string): Promise<void> {
+    return this.requireSocket().groupUpdateSubject(groupId, subject);
+  }
+
+  updateGroupDescription(groupId: string, description: string): Promise<void> {
+    return this.requireSocket().groupUpdateDescription(groupId, description);
+  }
+
+  getGroupInviteCode(groupId: string): Promise<string | undefined> {
+    return this.requireSocket().groupInviteCode(groupId);
+  }
+
+  revokeGroupInvite(groupId: string): Promise<string | undefined> {
+    return this.requireSocket().groupRevokeInvite(groupId);
+  }
+
+  acceptGroupInvite(code: string): Promise<string | undefined> {
+    return this.requireSocket().groupAcceptInvite(code);
+  }
+
+  updateGroupParticipants(
+    groupId: string,
+    participants: string[],
+    action: 'add' | 'remove' | 'promote' | 'demote'
+  ): ReturnType<WASocket['groupParticipantsUpdate']> {
+    return this.requireSocket().groupParticipantsUpdate(groupId, participants, action);
+  }
+
+  async deleteGroupMessage(
+    groupId: string,
+    messageId: string,
+    participant?: string
+  ): Promise<void> {
+    const cachedKey = this.quotedFor(groupId, messageId)?.key;
+    const key = {
+      remoteJid: groupId,
+      id: messageId,
+      fromMe: cachedKey?.fromMe ?? this.isBotJid(participant || ''),
+      participant,
+    };
+    await this.runOutbound(groupId, '', (sock) => sock.sendMessage(groupId, { delete: key }));
+  }
+
   /**
    * Menghapus pesan dari cache setelah tugas selesai
    */
@@ -81,14 +195,18 @@ export class WhatsAppView {
     const quoted = messageId ? this.quotedFor(chatId, messageId) : undefined;
 
     try {
-      await this.sock.sendMessage(chatId, content, quoted ? { quoted } : undefined);
+      await this.runOutbound(chatId, this.getOutboundText(content), async (sock) => {
+        await sock.sendMessage(chatId, content, quoted ? { quoted } : undefined);
+      });
     } catch (err) {
       if (quoted) {
         this.log.warn(
           { err, chatId, messageId },
           'Gagal mengirim pesan dengan quoted, mencoba ulang tanpa quoted'
         );
-        await this.sock.sendMessage(chatId, content);
+        await this.runOutbound(chatId, this.getOutboundText(content), async (sock) => {
+          await sock.sendMessage(chatId, content);
+        });
       } else {
         throw err;
       }
@@ -128,7 +246,7 @@ export class WhatsAppView {
             try {
               // Coba kirim stiker bersuara dengan quoted jika ada
               try {
-                await sendSoundSticker(this.sock, chatId, {
+                await this.sendSoundStickerMessage(chatId, {
                   sticker: current.result,
                   audio: current.audio,
                   durationMs: current.durationMs,
@@ -140,7 +258,7 @@ export class WhatsAppView {
                     { err: quotedErr, chatId, messageId },
                     'Gagal mengirim stiker bersuara dengan quoted, mencoba tanpa quoted'
                   );
-                  await sendSoundSticker(this.sock, chatId, {
+                  await this.sendSoundStickerMessage(chatId, {
                     sticker: current.result,
                     audio: current.audio,
                     durationMs: current.durationMs,
@@ -309,14 +427,16 @@ export class WhatsAppView {
   async sendReaction(chatId: string, messageId: string, emoji: string): Promise<void> {
     if (!this.sock) return;
     try {
-      await this.sock.sendMessage(chatId, {
-        react: {
-          text: emoji,
-          key: {
-            remoteJid: chatId,
-            id: messageId,
+      await this.runOutbound(chatId, '', async (sock) => {
+        await sock.sendMessage(chatId, {
+          react: {
+            text: emoji,
+            key: {
+              remoteJid: chatId,
+              id: messageId,
+            },
           },
-        },
+        });
       });
     } catch (error) {
       this.log.warn({ err: error, chatId, messageId, emoji }, 'Gagal mengirim reaksi WhatsApp');
