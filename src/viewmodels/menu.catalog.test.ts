@@ -18,6 +18,9 @@ test('all menu lists registered commands without summaries', () => {
     'mandi',
     'kurs',
     'valas',
+    'crypto',
+    'koin',
+    'coin',
     'custom-plugin-command',
   ]);
 
@@ -28,12 +31,15 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.mandi\b/);
   assert.match(result.messages[0]!, /\.kurs\b/);
   assert.match(result.messages[0]!, /\.valas\b/);
+  assert.match(result.messages[0]!, /\.crypto\b/);
+  assert.match(result.messages[0]!, /\.koin\b/);
+  assert.match(result.messages[0]!, /\.coin\b/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
 });
 
 test('detailed menu includes summaries and splits output into multiple messages', () => {
-  const result = buildMenuMessages('alldetail', '.', ['anime', 'mandi', 'kurs']);
+  const result = buildMenuMessages('alldetail', '.', ['anime', 'mandi', 'kurs', 'crypto']);
 
   assert.ok(result);
   assert.ok(result.messages.length > 1);
@@ -45,6 +51,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /simulasi konversi Rupiah \(\.kurs USD 100\)/.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /cek harga kripto atau konversi aset \(\.crypto, \.crypto ETH, \.crypto 1 btc eth\)/i.test(message)
   ));
 });
 

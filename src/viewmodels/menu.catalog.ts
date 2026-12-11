@@ -99,6 +99,16 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
+    title: 'Kripto',
+    entries: [
+      {
+        commands: ['crypto', 'koin', 'coin'],
+        summary: 'Cek harga kripto atau konversi aset (.crypto, .crypto ETH, .crypto 1 btc eth).',
+        plugin: true,
+      },
+    ],
+  },
+  {
     title: 'GitHub',
     entries: [
       {

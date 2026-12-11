@@ -8,6 +8,7 @@ import { GitHubProfileViewModel } from '../viewmodels/github-profile.vm.js';
 import { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
 import { MandiViewModel } from '../viewmodels/mandi.vm.js';
 import { KursViewModel } from '../viewmodels/kurs.vm.js';
+import { CryptoViewModel } from '../viewmodels/crypto.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
@@ -18,6 +19,20 @@ function createKursViewModel(): KursViewModel {
       idrRate: 15_000,
       lastUpdateUtc: 'Fri, 11 Dec 2026 00:00:00 +0000',
     }),
+  });
+}
+
+function createCryptoViewModel(): CryptoViewModel {
+  return new CryptoViewModel({
+    getTickerPrice: async (symbol) => ({
+      name: symbol === 'BTC' ? 'Bitcoin' : 'Ethereum',
+      symbol,
+      usdPrice: 90_000,
+      idrPrice: 1_350_000_000,
+      percentChange24h: 2.5,
+      lastUpdated: '2026-12-11T12:00:00Z',
+    }),
+    convertCrypto: async () => 0.5,
   });
 }
 
@@ -43,6 +58,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
     mandiVM: new MandiViewModel(),
     kursVM: createKursViewModel(),
+    cryptoVM: createCryptoViewModel(),
   };
 
   t.after(async () => {
@@ -97,6 +113,9 @@ test('built-in command plugins register metadata requirements and mandi works in
   assert.equal(commands.includes('mandi'), true);
   assert.equal(commands.includes('kurs'), true);
   assert.equal(commands.includes('valas'), true);
+  assert.equal(commands.includes('crypto'), true);
+  assert.equal(commands.includes('koin'), true);
+  assert.equal(commands.includes('coin'), true);
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -104,6 +123,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
     mandiVM: new MandiViewModel(),
     kursVM: createKursViewModel(),
+    cryptoVM: createCryptoViewModel(),
   };
   const kursReply = await manager.dispatch('kurs', {
     ...context,
@@ -118,6 +138,18 @@ test('built-in command plugins register metadata requirements and mandi works in
     args: ['SGD'],
   }, services);
   assert.match(valasReply?.menuText || '', /SGD\/IDR/);
+  const cryptoReply = await manager.dispatch('crypto', {
+    ...context,
+    command: 'crypto',
+    args: [],
+  }, services);
+  assert.match(cryptoReply?.menuText || '', /Bitcoin \(BTC\)/);
+  const koinReply = await manager.dispatch('koin', {
+    ...context,
+    command: 'koin',
+    args: ['ETH'],
+  }, services);
+  assert.match(koinReply?.menuText || '', /Ethereum \(ETH\)/);
 
   const privateReply = await manager.dispatch('mandi', { ...context, isGroup: false }, services);
   assert.ok(privateReply?.menuText);
