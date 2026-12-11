@@ -25,6 +25,10 @@ test('all menu lists registered commands without summaries', () => {
     'tcg',
     'card',
     'kartu',
+    'tmdb',
+    'film',
+    'movie',
+    'series',
     'custom-plugin-command',
   ]);
 
@@ -42,12 +46,24 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.tcg\b/);
   assert.match(result.messages[0]!, /\.card\b/);
   assert.match(result.messages[0]!, /\.kartu\b/);
+  assert.match(result.messages[0]!, /\.tmdb\b/);
+  assert.match(result.messages[0]!, /\.film\b/);
+  assert.match(result.messages[0]!, /\.movie\b/);
+  assert.match(result.messages[0]!, /\.series\b/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
 });
 
 test('detailed menu includes summaries and splits output into multiple messages', () => {
-  const result = buildMenuMessages('alldetail', '.', ['anime', 'mandi', 'kurs', 'crypto', 'steam', 'tcg']);
+  const result = buildMenuMessages('alldetail', '.', [
+    'anime',
+    'mandi',
+    'kurs',
+    'crypto',
+    'steam',
+    'tcg',
+    'tmdb',
+  ]);
 
   assert.ok(result);
   assert.ok(result.messages.length > 1);
@@ -68,6 +84,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Cari kartu, cek detail dan riwayat harga, daftar set atau TCG \(\.tcg one-piece luffy, \.tcg detail 253325, \.tcg sets pokemon, \.tcg list\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Cari film, serial, aktor, trending, dan rekomendasi \(\.tmdb Oppenheimer, \.tmdb movie 872585, \.tmdb trending, \.tmdb bioskop\)/i.test(message)
   ));
 });
 

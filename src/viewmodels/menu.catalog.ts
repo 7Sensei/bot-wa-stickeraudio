@@ -129,6 +129,16 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
+    title: 'Film & Serial (TMDB)',
+    entries: [
+      {
+        commands: ['tmdb', 'film', 'movie', 'series'],
+        summary: 'Cari film, serial, aktor, trending, dan rekomendasi (.tmdb Oppenheimer, .tmdb movie 872585, .tmdb trending, .tmdb bioskop).',
+        plugin: true,
+      },
+    ],
+  },
+  {
     title: 'GitHub',
     entries: [
       {

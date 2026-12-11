@@ -35,6 +35,7 @@ export interface BotConfig {
   tebakAnswerWindowSec: number;
   readonly malClientId: string;
   readonly apitcgApiKey: string;
+  readonly tmdbApiKey: string;
 }
 
 export const config: BotConfig = {
@@ -72,6 +73,7 @@ export const config: BotConfig = {
   tebakAnswerWindowSec: Number(process.env.TEBAK_ANSWER_WINDOW_SEC) || 120,
   malClientId: '',
   apitcgApiKey: '',
+  tmdbApiKey: '',
 };
 
 // Simpan password vault sebagai properti non-enumerable agar tidak pernah ikut tercetak saat config di-log/JSON.stringify
@@ -91,6 +93,13 @@ Object.defineProperty(config, 'malClientId', {
 
 Object.defineProperty(config, 'apitcgApiKey', {
   value: process.env.APITCG_API_KEY || '',
+  enumerable: false,
+  writable: false,
+  configurable: false,
+});
+
+Object.defineProperty(config, 'tmdbApiKey', {
+  value: process.env.TMDB_API_KEY || '',
   enumerable: false,
   writable: false,
   configurable: false,

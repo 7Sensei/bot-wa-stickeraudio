@@ -254,6 +254,7 @@ npm start
 | `.crypto` / `.koin` / `.coin` | Melihat harga aset kripto atau mengonversi jumlah antar aset kripto dan fiat | `.crypto`, `.crypto ETH`, atau `.crypto 1 btc eth` |
 | `.steam` | Mencari game, melihat detail AppID dan pemain aktif, atau daftar diskon Steam Indonesia | `.steam Dota 2`, `.steam 730`, atau `.steam diskon` |
 | `.tcg` / `.card` / `.kartu` | Mencari kartu TCG, melihat set, detail produk, atau riwayat harga TCGplayer | `.tcg one-piece luffy`, `.tcg detail 253325`, `.tcg sets pokemon`, atau `.tcg list` |
+| `.tmdb` / `.film` / `.movie` / `.series` | Mencari film, serial, aktor, trending, bioskop, dan rekomendasi; detail mengirim poster | `.tmdb Oppenheimer`, `.tmdb movie 872585`, `.tmdb trending`, atau `.tmdb bioskop` |
 | `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat). Saat waktu habis, bot memberi tahu tebak gambar sudah ditutup | `.tebak`, `.tebak 2`, `.tebak list` |
 | `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
 | `.jawab` | Menyerah dan melihat jawaban `.ivan` atau `.tebak` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
@@ -293,6 +294,8 @@ Perintah `.crypto`, `.koin`, dan `.coin` menggunakan CoinPaprika Public API tanp
 Perintah `.steam` menggunakan endpoint publik Steam Store dan Steam Web API tanpa API key untuk mencari game, melihat detail AppID dan jumlah pemain aktif, serta memeriksa diskon di Steam Store Indonesia.
 
 Perintah `.tcg`, `.card`, dan `.kartu` menggunakan API TCG untuk pencarian kartu, katalog game/set, detail produk, varian cetak, dan riwayat harga. Daftar API key gratis di [apitcg.com/register](https://apitcg.com/register), lalu isi `APITCG_API_KEY` di `.env`. Hasil disimpan dalam cache lokal selama enam jam.
+
+Perintah `.tmdb`, `.film`, `.movie`, dan `.series` menggunakan TMDB API v3 untuk mencari film, serial, serta tokoh; melihat detail, rekomendasi, jadwal tayang, dan poster resolusi ringan. Buat API key gratis di [pengaturan API TMDB](https://www.themoviedb.org/settings/api), lalu isi `TMDB_API_KEY` di `.env`. Key v3 dan Read Access Token JWT didukung; hasil API disimpan dalam cache lokal selama tiga jam. Nilai keuangan film ditampilkan dalam USD dan estimasi IDR bila layanan kurs tersedia.
 
 Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan karena endpoint yang diperiksa menolak permintaan (`403`). Tema grup protokol khusus juga dilewati karena belum dapat diverifikasi. Aset visual dari repo sumber tidak digunakan.
 

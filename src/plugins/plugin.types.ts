@@ -7,6 +7,7 @@ import type { KursViewModel } from '../viewmodels/kurs.vm.js';
 import type { CryptoViewModel } from '../viewmodels/crypto.vm.js';
 import type { SteamViewModel } from '../viewmodels/steam.vm.js';
 import type { TcgViewModel } from '../viewmodels/tcg.vm.js';
+import type { TmdbViewModel } from '../viewmodels/tmdb.vm.js';
 import type { StickerViewModel } from '../viewmodels/sticker.vm.js';
 
 export interface PluginServices {
@@ -19,6 +20,7 @@ export interface PluginServices {
   cryptoVM: CryptoViewModel;
   steamVM: SteamViewModel;
   tcgVM: TcgViewModel;
+  tmdbVM: TmdbViewModel;
 }
 
 export interface PluginResponse {

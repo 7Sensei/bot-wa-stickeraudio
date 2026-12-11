@@ -11,6 +11,7 @@ import { KursViewModel } from '../viewmodels/kurs.vm.js';
 import { CryptoViewModel } from '../viewmodels/crypto.vm.js';
 import { SteamViewModel } from '../viewmodels/steam.vm.js';
 import { TcgViewModel } from '../viewmodels/tcg.vm.js';
+import { TmdbViewModel } from '../viewmodels/tmdb.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
@@ -102,6 +103,76 @@ function createTcgViewModel(): TcgViewModel {
   });
 }
 
+function createTmdbViewModel(): TmdbViewModel {
+  const summary = {
+    id: 872585,
+    mediaType: 'movie' as const,
+    title: 'Oppenheimer',
+    year: '2023',
+    overview: 'Film',
+    voteAverage: 8.5,
+    popularity: 20,
+    imageUrl: 'https://image.tmdb.org/t/p/w342/poster.jpg',
+  };
+  const providers = { flatrate: ['Netflix'], rent: [], buy: [] };
+  return new TmdbViewModel({
+    searchMulti: async (query) => [{ ...summary, title: query }],
+    getMovieDetail: async (id) => ({
+      id,
+      title: 'Oppenheimer',
+      originalTitle: 'Oppenheimer',
+      releaseDate: '2023-07-21',
+      runtime: 180,
+      voteAverage: 8.5,
+      voteCount: 100,
+      genres: ['Drama'],
+      tagline: '',
+      overview: 'Film',
+      budget: 0,
+      revenue: 0,
+      cast: ['Cillian Murphy'],
+      director: 'Christopher Nolan',
+      trailerUrl: null,
+      providers,
+      posterUrl: summary.imageUrl,
+    }),
+    getTvDetail: async (id) => ({
+      id,
+      title: 'Serial Example',
+      originalTitle: 'Serial Example',
+      firstAirDate: '2024-01-01',
+      status: 'Ended',
+      seasonCount: 1,
+      episodeCount: 8,
+      voteAverage: 8,
+      genres: ['Drama'],
+      overview: 'Serial',
+      cast: ['Aktor'],
+      trailerUrl: null,
+      providers,
+      posterUrl: summary.imageUrl,
+    }),
+    getPersonDetail: async (id) => ({
+      id,
+      name: 'Aktor Example',
+      knownForDepartment: 'Acting',
+      birthday: null,
+      placeOfBirth: null,
+      biography: 'Profil',
+      profileUrl: summary.imageUrl,
+      popularWorks: [],
+    }),
+    getTrending: async () => [summary],
+    getRecommendations: async () => [summary],
+  }, {
+    getRate: async () => ({
+      baseCode: 'USD',
+      idrRate: 15_000,
+      lastUpdateUtc: 'today',
+    }),
+  });
+}
+
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -127,6 +198,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     cryptoVM: createCryptoViewModel(),
     steamVM: createSteamViewModel(),
     tcgVM: createTcgViewModel(),
+    tmdbVM: createTmdbViewModel(),
   };
 
   t.after(async () => {
@@ -188,6 +260,10 @@ test('built-in command plugins register metadata requirements and mandi works in
   assert.equal(commands.includes('tcg'), true);
   assert.equal(commands.includes('card'), true);
   assert.equal(commands.includes('kartu'), true);
+  assert.equal(commands.includes('tmdb'), true);
+  assert.equal(commands.includes('film'), true);
+  assert.equal(commands.includes('movie'), true);
+  assert.equal(commands.includes('series'), true);
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -198,6 +274,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     cryptoVM: createCryptoViewModel(),
     steamVM: createSteamViewModel(),
     tcgVM: createTcgViewModel(),
+    tmdbVM: createTmdbViewModel(),
   };
   const kursReply = await manager.dispatch('kurs', {
     ...context,
@@ -261,6 +338,31 @@ test('built-in command plugins register metadata requirements and mandi works in
     args: ['list'],
   }, services);
   assert.match(kartuReply?.menuText || '', /One Piece Card Game/);
+  const tmdbReply = await manager.dispatch('tmdb', {
+    ...context,
+    command: 'tmdb',
+    args: ['Oppenheimer'],
+  }, services);
+  assert.match(tmdbReply?.menuText || '', /Oppenheimer/);
+  const filmReply = await manager.dispatch('film', {
+    ...context,
+    command: 'film',
+    args: ['movie', '872585'],
+  }, services);
+  assert.match(filmReply?.menuText || '', /Christopher Nolan/);
+  assert.equal(filmReply?.imageUrl, 'https://image.tmdb.org/t/p/w342/poster.jpg');
+  const movieReply = await manager.dispatch('movie', {
+    ...context,
+    command: 'movie',
+    args: ['tv', '1399'],
+  }, services);
+  assert.match(movieReply?.menuText || '', /Serial Example/);
+  const seriesReply = await manager.dispatch('series', {
+    ...context,
+    command: 'series',
+    args: ['person', '525'],
+  }, services);
+  assert.match(seriesReply?.menuText || '', /Aktor Example/);
 
   const privateReply = await manager.dispatch('mandi', { ...context, isGroup: false }, services);
   assert.ok(privateReply?.menuText);
