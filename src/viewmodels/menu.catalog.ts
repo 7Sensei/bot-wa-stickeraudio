@@ -89,6 +89,16 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
+    title: 'Nilai tukar',
+    entries: [
+      {
+        commands: ['kurs', 'valas'],
+        summary: 'Cek kurs referensi pasar dan simulasi konversi Rupiah (.kurs USD 100).',
+        plugin: true,
+      },
+    ],
+  },
+  {
     title: 'GitHub',
     entries: [
       {

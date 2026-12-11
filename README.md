@@ -250,6 +250,7 @@ npm start
 | `.id` | Menampilkan ID chat ini (untuk ALLOWED_CHATS) | Ketik `.id` di obrolan |
 | `.ivan` | Mengirim pertanyaan trivia acak; jawab langsung di chat (reply = tandai orang itu, batas waktu 180 dtk, maks 3 salah/orang). Saat waktu habis, bot memberi tahu pertanyaan sudah ditutup | Ketik `.ivan` lalu balas langsung di chat |
 | `.mandi` | Mengirim satu pesan lucu acak soal mandi; balas pesan atau sebut seseorang untuk menandainya | Ketik `.mandi`, balas pesan dengan `.mandi`, atau `.mandi @pengguna` |
+| `.kurs` / `.valas` | Melihat kurs referensi pasar; nominal opsional menampilkan simulasi konversi ke Rupiah | `.kurs`, `.kurs SGD`, atau `.kurs USD 100` |
 | `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat). Saat waktu habis, bot memberi tahu tebak gambar sudah ditutup | `.tebak`, `.tebak 2`, `.tebak list` |
 | `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
 | `.jawab` | Menyerah dan melihat jawaban `.ivan` atau `.tebak` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
@@ -281,6 +282,8 @@ npm start
 Ban, daftar moderator, mode bot, dan status welcome per grup disimpan di SQLite dan bertahan setelah restart. Path database default adalah `data/settings.db`; atur `SETTINGS_DB_PATH` dan `BOT_OWNER_JIDS` di `.env` bila perlu. Mode default adalah `public`; chatbot AI tidak termasuk dalam fitur yang diambil.
 
 Perintah MAL menggunakan API v2 untuk pencarian anime/manga, ranking, dan daftar anime musiman. Respons menampilkan maksimal lima hasil beserta metadata dan tautan resmi. Buat API client di [halaman konfigurasi MAL](https://myanimelist.net/apiconfig), lalu isi `MAL_CLIENT_ID` di `.env`. Endpoint katalog publik menggunakan header `X-MAL-CLIENT-ID`; OAuth pengguna tidak diperlukan.
+
+Perintah `.kurs` dan `.valas` menggunakan ExchangeRate-API Open Access tanpa API key. Data kurs publik memiliki cache lokal 30 menit, dan balasan mencantumkan waktu pembaruan serta atribusi sumber.
 
 Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan karena endpoint yang diperiksa menolak permintaan (`403`). Tema grup protokol khusus juga dilewati karena belum dapat diverifikasi. Aset visual dari repo sumber tidak digunakan.
 

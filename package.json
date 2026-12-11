@@ -13,7 +13,7 @@
     "start:all": "tsx src/main.ts --all",
     "vault": "tsx scripts/tebak-vault.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test --test-concurrency=1 src/models/game.repository.test.ts src/models/question.repository.test.ts src/models/mandi.repository.test.ts src/models/settings.repository.test.ts src/models/sticker.service.test.ts src/utils/message-extractor.test.ts src/utils/fast-path-queue.test.ts src/utils/outbound-throttle.test.ts src/plugins/plugin-manager.test.ts src/viewmodels/settings.vm.test.ts src/viewmodels/group.vm.test.ts src/viewmodels/github-profile.vm.test.ts src/viewmodels/myanimelist.vm.test.ts src/viewmodels/mandi.vm.test.ts src/viewmodels/menu.catalog.test.ts"
+    "test": "tsx --test --test-concurrency=1 src/models/game.repository.test.ts src/models/question.repository.test.ts src/models/mandi.repository.test.ts src/models/exchange-rate.service.test.ts src/models/settings.repository.test.ts src/models/sticker.service.test.ts src/utils/message-extractor.test.ts src/utils/fast-path-queue.test.ts src/utils/outbound-throttle.test.ts src/plugins/plugin-manager.test.ts src/viewmodels/settings.vm.test.ts src/viewmodels/group.vm.test.ts src/viewmodels/github-profile.vm.test.ts src/viewmodels/myanimelist.vm.test.ts src/viewmodels/mandi.vm.test.ts src/viewmodels/kurs.vm.test.ts src/viewmodels/menu.catalog.test.ts"
   },
   "keywords": [
     "whatsapp-bot",

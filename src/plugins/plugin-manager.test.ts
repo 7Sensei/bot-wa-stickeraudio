@@ -7,8 +7,19 @@ import type { ParsedCommand } from '../utils/message-extractor.js';
 import { GitHubProfileViewModel } from '../viewmodels/github-profile.vm.js';
 import { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
 import { MandiViewModel } from '../viewmodels/mandi.vm.js';
+import { KursViewModel } from '../viewmodels/kurs.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
+
+function createKursViewModel(): KursViewModel {
+  return new KursViewModel({
+    getRate: async (currency) => ({
+      baseCode: currency,
+      idrRate: 15_000,
+      lastUpdateUtc: 'Fri, 11 Dec 2026 00:00:00 +0000',
+    }),
+  });
+}
 
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -31,6 +42,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     githubVM: new GitHubProfileViewModel(),
     myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
     mandiVM: new MandiViewModel(),
+    kursVM: createKursViewModel(),
   };
 
   t.after(async () => {
@@ -83,13 +95,30 @@ test('built-in command plugins register metadata requirements and mandi works in
     ['ip', 'iplookup', 'ipbot', 'botip'].includes(command)
   ), false);
   assert.equal(commands.includes('mandi'), true);
+  assert.equal(commands.includes('kurs'), true);
+  assert.equal(commands.includes('valas'), true);
 
   const services = {
     stickerVM: new StickerViewModel(),
     githubVM: new GitHubProfileViewModel(),
     myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
     mandiVM: new MandiViewModel(),
+    kursVM: createKursViewModel(),
   };
+  const kursReply = await manager.dispatch('kurs', {
+    ...context,
+    command: 'kurs',
+    args: ['USD', '100'],
+  }, services);
+  assert.match(kursReply?.menuText || '', /USD\/IDR/);
+  assert.match(kursReply?.menuText || '', /1\.500\.000/);
+  const valasReply = await manager.dispatch('valas', {
+    ...context,
+    command: 'valas',
+    args: ['SGD'],
+  }, services);
+  assert.match(valasReply?.menuText || '', /SGD\/IDR/);
+
   const privateReply = await manager.dispatch('mandi', { ...context, isGroup: false }, services);
   assert.ok(privateReply?.menuText);
   assert.deepEqual(privateReply?.mentions, []);

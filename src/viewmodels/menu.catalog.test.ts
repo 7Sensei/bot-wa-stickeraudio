@@ -13,19 +13,27 @@ test('default menu lists features without command details', () => {
 });
 
 test('all menu lists registered commands without summaries', () => {
-  const result = buildMenuMessages('all', '.', ['anime', 'mandi', 'custom-plugin-command']);
+  const result = buildMenuMessages('all', '.', [
+    'anime',
+    'mandi',
+    'kurs',
+    'valas',
+    'custom-plugin-command',
+  ]);
 
   assert.ok(result);
   assert.equal(result.messages.length, 1);
   assert.match(result.messages[0]!, /\.s\b/);
   assert.match(result.messages[0]!, /\.anime\b/);
   assert.match(result.messages[0]!, /\.mandi\b/);
+  assert.match(result.messages[0]!, /\.kurs\b/);
+  assert.match(result.messages[0]!, /\.valas\b/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
 });
 
 test('detailed menu includes summaries and splits output into multiple messages', () => {
-  const result = buildMenuMessages('alldetail', '.', ['anime', 'mandi']);
+  const result = buildMenuMessages('alldetail', '.', ['anime', 'mandi', 'kurs']);
 
   assert.ok(result);
   assert.ok(result.messages.length > 1);
@@ -34,6 +42,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   assert.ok(result.messages.some((message) => /Cari anime/.test(message)));
   assert.ok(result.messages.some((message) =>
     /Kirim pesan lucu soal mandi \(balas atau sebut seseorang untuk menandai\)/.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /simulasi konversi Rupiah \(\.kurs USD 100\)/.test(message)
   ));
 });
 

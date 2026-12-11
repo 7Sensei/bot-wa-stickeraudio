@@ -3,6 +3,7 @@ import type { GitHubProfileViewModel } from '../viewmodels/github-profile.vm.js'
 import type { GroupViewModel } from '../viewmodels/group.vm.js';
 import type { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
 import type { MandiViewModel } from '../viewmodels/mandi.vm.js';
+import type { KursViewModel } from '../viewmodels/kurs.vm.js';
 import type { StickerViewModel } from '../viewmodels/sticker.vm.js';
 
 export interface PluginServices {
@@ -11,6 +12,7 @@ export interface PluginServices {
   githubVM: GitHubProfileViewModel;
   myAnimeListVM: MyAnimeListViewModel;
   mandiVM: MandiViewModel;
+  kursVM: KursViewModel;
 }
 
 export interface PluginResponse {
