@@ -21,6 +21,7 @@ test('all menu lists registered commands without summaries', () => {
     'crypto',
     'koin',
     'coin',
+    'steam',
     'custom-plugin-command',
   ]);
 
@@ -34,12 +35,13 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.crypto\b/);
   assert.match(result.messages[0]!, /\.koin\b/);
   assert.match(result.messages[0]!, /\.coin\b/);
+  assert.match(result.messages[0]!, /\.steam\b/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
 });
 
 test('detailed menu includes summaries and splits output into multiple messages', () => {
-  const result = buildMenuMessages('alldetail', '.', ['anime', 'mandi', 'kurs', 'crypto']);
+  const result = buildMenuMessages('alldetail', '.', ['anime', 'mandi', 'kurs', 'crypto', 'steam']);
 
   assert.ok(result);
   assert.ok(result.messages.length > 1);
@@ -54,6 +56,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /cek harga kripto atau konversi aset \(\.crypto, \.crypto ETH, \.crypto 1 btc eth\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Cari game, cek detail AppID, atau lihat diskon Steam Indonesia \(\.steam Dota 2, \.steam 730, \.steam diskon\)/i.test(message)
   ));
 });
 

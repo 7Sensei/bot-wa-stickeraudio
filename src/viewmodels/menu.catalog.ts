@@ -109,6 +109,16 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
+    title: 'Steam',
+    entries: [
+      {
+        commands: ['steam'],
+        summary: 'Cari game, cek detail AppID, atau lihat diskon Steam Indonesia (.steam Dota 2, .steam 730, .steam diskon).',
+        plugin: true,
+      },
+    ],
+  },
+  {
     title: 'GitHub',
     entries: [
       {

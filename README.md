@@ -252,6 +252,7 @@ npm start
 | `.mandi` | Mengirim satu pesan lucu acak soal mandi; balas pesan atau sebut seseorang untuk menandainya | Ketik `.mandi`, balas pesan dengan `.mandi`, atau `.mandi @pengguna` |
 | `.kurs` / `.valas` | Melihat kurs referensi pasar; nominal opsional menampilkan simulasi konversi ke Rupiah | `.kurs`, `.kurs SGD`, atau `.kurs USD 100` |
 | `.crypto` / `.koin` / `.coin` | Melihat harga aset kripto atau mengonversi jumlah antar aset kripto dan fiat | `.crypto`, `.crypto ETH`, atau `.crypto 1 btc eth` |
+| `.steam` | Mencari game, melihat detail AppID dan pemain aktif, atau daftar diskon Steam Indonesia | `.steam Dota 2`, `.steam 730`, atau `.steam diskon` |
 | `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat). Saat waktu habis, bot memberi tahu tebak gambar sudah ditutup | `.tebak`, `.tebak 2`, `.tebak list` |
 | `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
 | `.jawab` | Menyerah dan melihat jawaban `.ivan` atau `.tebak` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
@@ -287,6 +288,8 @@ Perintah MAL menggunakan API v2 untuk pencarian anime/manga, ranking, dan daftar
 Perintah `.kurs` dan `.valas` menggunakan ExchangeRate-API Open Access tanpa API key. Data kurs publik memiliki cache lokal 30 menit, dan balasan mencantumkan waktu pembaruan serta atribusi sumber.
 
 Perintah `.crypto`, `.koin`, dan `.coin` menggunakan CoinPaprika Public API tanpa API key untuk harga kripto serta konversi antar aset kripto dan IDR/USD.
+
+Perintah `.steam` menggunakan endpoint publik Steam Store dan Steam Web API tanpa API key untuk mencari game, melihat detail AppID dan jumlah pemain aktif, serta memeriksa diskon di Steam Store Indonesia.
 
 Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan karena endpoint yang diperiksa menolak permintaan (`403`). Tema grup protokol khusus juga dilewati karena belum dapat diverifikasi. Aset visual dari repo sumber tidak digunakan.
 

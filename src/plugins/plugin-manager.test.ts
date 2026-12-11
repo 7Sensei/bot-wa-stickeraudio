@@ -9,6 +9,7 @@ import { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
 import { MandiViewModel } from '../viewmodels/mandi.vm.js';
 import { KursViewModel } from '../viewmodels/kurs.vm.js';
 import { CryptoViewModel } from '../viewmodels/crypto.vm.js';
+import { SteamViewModel } from '../viewmodels/steam.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
@@ -36,6 +37,39 @@ function createCryptoViewModel(): CryptoViewModel {
   });
 }
 
+function createSteamViewModel(): SteamViewModel {
+  return new SteamViewModel({
+    searchGames: async (query) => [{
+      appId: 570,
+      name: query,
+      isFree: true,
+      priceIdr: null,
+      initialPriceIdr: null,
+      discountPercent: 0,
+    }],
+    getAppInfo: async (appId) => ({
+      appId,
+      name: 'Counter-Strike 2',
+      isFree: true,
+      developers: ['Valve'],
+      genres: ['Action'],
+      initialPriceIdr: null,
+      finalPriceIdr: null,
+      initialPriceFormatted: null,
+      finalPriceFormatted: null,
+      discountPercent: 0,
+      currentPlayers: 123_456,
+    }),
+    getFeaturedSpecials: async () => [{
+      appId: 570,
+      name: 'Discounted Game',
+      discountPercent: 50,
+      originalPriceIdr: 100_000,
+      finalPriceIdr: 50_000,
+    }],
+  });
+}
+
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -59,6 +93,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     mandiVM: new MandiViewModel(),
     kursVM: createKursViewModel(),
     cryptoVM: createCryptoViewModel(),
+    steamVM: createSteamViewModel(),
   };
 
   t.after(async () => {
@@ -116,6 +151,7 @@ test('built-in command plugins register metadata requirements and mandi works in
   assert.equal(commands.includes('crypto'), true);
   assert.equal(commands.includes('koin'), true);
   assert.equal(commands.includes('coin'), true);
+  assert.equal(commands.includes('steam'), true);
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -124,6 +160,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     mandiVM: new MandiViewModel(),
     kursVM: createKursViewModel(),
     cryptoVM: createCryptoViewModel(),
+    steamVM: createSteamViewModel(),
   };
   const kursReply = await manager.dispatch('kurs', {
     ...context,
@@ -150,6 +187,24 @@ test('built-in command plugins register metadata requirements and mandi works in
     args: ['ETH'],
   }, services);
   assert.match(koinReply?.menuText || '', /Ethereum \(ETH\)/);
+  const steamReply = await manager.dispatch('steam', {
+    ...context,
+    command: 'steam',
+    args: ['Dota', '2'],
+  }, services);
+  assert.match(steamReply?.menuText || '', /Dota 2/);
+  const steamAppReply = await manager.dispatch('steam', {
+    ...context,
+    command: 'steam',
+    args: ['730'],
+  }, services);
+  assert.match(steamAppReply?.menuText || '', /Counter-Strike 2/);
+  const steamSaleReply = await manager.dispatch('steam', {
+    ...context,
+    command: 'steam',
+    args: ['diskon'],
+  }, services);
+  assert.match(steamSaleReply?.menuText || '', /Discounted Game/);
 
   const privateReply = await manager.dispatch('mandi', { ...context, isGroup: false }, services);
   assert.ok(privateReply?.menuText);

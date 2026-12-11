@@ -15,6 +15,7 @@ import { myAnimeListViewModel, MyAnimeListViewModel } from './myanimelist.vm.js'
 import { MandiViewModel } from './mandi.vm.js';
 import { kursViewModel, KursViewModel } from './kurs.vm.js';
 import { cryptoViewModel, CryptoViewModel } from './crypto.vm.js';
+import { steamViewModel, SteamViewModel } from './steam.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 
@@ -42,7 +43,8 @@ export class CommandRouter {
     private readonly myAnimeListVM: MyAnimeListViewModel = myAnimeListViewModel,
     private readonly mandiVM: MandiViewModel = new MandiViewModel(),
     private readonly kursVM: KursViewModel = kursViewModel,
-    private readonly cryptoVM: CryptoViewModel = cryptoViewModel
+    private readonly cryptoVM: CryptoViewModel = cryptoViewModel,
+    private readonly steamVM: SteamViewModel = steamViewModel
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -403,6 +405,7 @@ export class CommandRouter {
             mandiVM: this.mandiVM,
             kursVM: this.kursVM,
             cryptoVM: this.cryptoVM,
+            steamVM: this.steamVM,
           });
           return pluginResponse
             ? { handled: true, ...pluginResponse }
