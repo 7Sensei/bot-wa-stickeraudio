@@ -6,6 +6,7 @@ import type { MandiViewModel } from '../viewmodels/mandi.vm.js';
 import type { KursViewModel } from '../viewmodels/kurs.vm.js';
 import type { CryptoViewModel } from '../viewmodels/crypto.vm.js';
 import type { SteamViewModel } from '../viewmodels/steam.vm.js';
+import type { TcgViewModel } from '../viewmodels/tcg.vm.js';
 import type { StickerViewModel } from '../viewmodels/sticker.vm.js';
 
 export interface PluginServices {
@@ -17,12 +18,14 @@ export interface PluginServices {
   kursVM: KursViewModel;
   cryptoVM: CryptoViewModel;
   steamVM: SteamViewModel;
+  tcgVM: TcgViewModel;
 }
 
 export interface PluginResponse {
   isMenu?: boolean;
   menuText?: string;
   image?: Buffer;
+  imageUrl?: string;
   mentions?: string[];
 }
 

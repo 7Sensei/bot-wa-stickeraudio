@@ -515,6 +515,30 @@ export class WhatsAppView {
       }
     }
   }
+
+  async sendImageUrl(
+    chatId: string,
+    imageUrl: string,
+    caption: string,
+    messageId?: string
+  ): Promise<void> {
+    if (!this.sock) return;
+    try {
+      await this.sendMessageWithQuotedFallback(
+        chatId,
+        { image: { url: imageUrl }, caption },
+        messageId
+      );
+    } catch (error) {
+      this.log.warn(
+        { err: error, chatId, messageId, imageUrl },
+        'Gagal mengirim gambar dari URL, mengirim caption sebagai teks'
+      );
+      await this.sendMenu(chatId, caption, messageId);
+    } finally {
+      if (messageId) this.forgetMessage(chatId, messageId);
+    }
+  }
 }
 
 export const whatsAppView = new WhatsAppView();

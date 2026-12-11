@@ -16,6 +16,7 @@ import { MandiViewModel } from './mandi.vm.js';
 import { kursViewModel, KursViewModel } from './kurs.vm.js';
 import { cryptoViewModel, CryptoViewModel } from './crypto.vm.js';
 import { steamViewModel, SteamViewModel } from './steam.vm.js';
+import { tcgViewModel, TcgViewModel } from './tcg.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 
@@ -25,6 +26,7 @@ export interface RouteResult {
   menuText?: string;
   menuMessages?: string[];
   image?: Buffer;
+  imageUrl?: string;
   mentions?: string[];
 }
 
@@ -44,7 +46,8 @@ export class CommandRouter {
     private readonly mandiVM: MandiViewModel = new MandiViewModel(),
     private readonly kursVM: KursViewModel = kursViewModel,
     private readonly cryptoVM: CryptoViewModel = cryptoViewModel,
-    private readonly steamVM: SteamViewModel = steamViewModel
+    private readonly steamVM: SteamViewModel = steamViewModel,
+    private readonly tcgVM: TcgViewModel = tcgViewModel
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -406,6 +409,7 @@ export class CommandRouter {
             kursVM: this.kursVM,
             cryptoVM: this.cryptoVM,
             steamVM: this.steamVM,
+            tcgVM: this.tcgVM,
           });
           return pluginResponse
             ? { handled: true, ...pluginResponse }

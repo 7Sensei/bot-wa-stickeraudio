@@ -10,6 +10,7 @@ import { MandiViewModel } from '../viewmodels/mandi.vm.js';
 import { KursViewModel } from '../viewmodels/kurs.vm.js';
 import { CryptoViewModel } from '../viewmodels/crypto.vm.js';
 import { SteamViewModel } from '../viewmodels/steam.vm.js';
+import { TcgViewModel } from '../viewmodels/tcg.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
@@ -70,6 +71,37 @@ function createSteamViewModel(): SteamViewModel {
   });
 }
 
+function createTcgViewModel(): TcgViewModel {
+  const product = {
+    id: '253325',
+    name: 'Monkey D. Luffy',
+    code: 'OP03-070',
+    type: 'Character',
+    tcgName: 'One Piece Card Game',
+    setName: 'Pillars of Strength',
+    prices: [{ printing: 'Normal', low: 1, mid: 2, high: 3, market: 2 }],
+    imageUrl: 'https://cards.example/luffy.jpg',
+    isSilhouette: false,
+  };
+  return new TcgViewModel({
+    getTcgs: async () => [{ name: 'One Piece Card Game', slug: 'one-piece' }],
+    getSets: async () => [{
+      id: 'op03',
+      name: 'Pillars of Strength',
+      code: 'OP03',
+      releaseDate: '2023-06-30',
+    }],
+    searchProducts: async () => [product],
+    getProductDetail: async () => ({ ...product, attributes: { Artist: 'Eiichiro Oda' } }),
+    getPriceHistory: async () => [{
+      date: '2026-12-11',
+      printing: 'Normal',
+      market: 2,
+      mid: 2.1,
+    }],
+  });
+}
+
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -94,6 +126,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     kursVM: createKursViewModel(),
     cryptoVM: createCryptoViewModel(),
     steamVM: createSteamViewModel(),
+    tcgVM: createTcgViewModel(),
   };
 
   t.after(async () => {
@@ -152,6 +185,9 @@ test('built-in command plugins register metadata requirements and mandi works in
   assert.equal(commands.includes('koin'), true);
   assert.equal(commands.includes('coin'), true);
   assert.equal(commands.includes('steam'), true);
+  assert.equal(commands.includes('tcg'), true);
+  assert.equal(commands.includes('card'), true);
+  assert.equal(commands.includes('kartu'), true);
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -161,6 +197,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     kursVM: createKursViewModel(),
     cryptoVM: createCryptoViewModel(),
     steamVM: createSteamViewModel(),
+    tcgVM: createTcgViewModel(),
   };
   const kursReply = await manager.dispatch('kurs', {
     ...context,
@@ -205,6 +242,25 @@ test('built-in command plugins register metadata requirements and mandi works in
     args: ['diskon'],
   }, services);
   assert.match(steamSaleReply?.menuText || '', /Discounted Game/);
+  const tcgReply = await manager.dispatch('tcg', {
+    ...context,
+    command: 'tcg',
+    args: ['one-piece', 'luffy'],
+  }, services);
+  assert.match(tcgReply?.menuText || '', /Monkey D\. Luffy/);
+  const cardReply = await manager.dispatch('card', {
+    ...context,
+    command: 'card',
+    args: ['detail', '253325'],
+  }, services);
+  assert.match(cardReply?.menuText || '', /Eiichiro Oda/);
+  assert.equal(cardReply?.imageUrl, 'https://cards.example/luffy.jpg');
+  const kartuReply = await manager.dispatch('kartu', {
+    ...context,
+    command: 'kartu',
+    args: ['list'],
+  }, services);
+  assert.match(kartuReply?.menuText || '', /One Piece Card Game/);
 
   const privateReply = await manager.dispatch('mandi', { ...context, isGroup: false }, services);
   assert.ok(privateReply?.menuText);

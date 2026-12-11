@@ -119,6 +119,16 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
+    title: 'Trading Card Game (TCG)',
+    entries: [
+      {
+        commands: ['tcg', 'card', 'kartu'],
+        summary: 'Cari kartu, cek detail dan riwayat harga, daftar set atau TCG (.tcg one-piece luffy, .tcg detail 253325, .tcg sets pokemon, .tcg list).',
+        plugin: true,
+      },
+    ],
+  },
+  {
     title: 'GitHub',
     entries: [
       {
