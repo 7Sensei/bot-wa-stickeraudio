@@ -249,7 +249,7 @@ npm start
 | `.menu` / `.menu all` / `.menu alldetail` | Menampilkan fitur, semua command, atau semua command beserta ringkasan (detail dikirim dalam beberapa pesan) | Ketik `.menu alldetail` di obrolan |
 | `.id` | Menampilkan ID chat ini (untuk ALLOWED_CHATS) | Ketik `.id` di obrolan |
 | `.ivan` | Mengirim pertanyaan trivia acak; jawab langsung di chat (reply = tandai orang itu, batas waktu 180 dtk, maks 3 salah/orang). Saat waktu habis, bot memberi tahu pertanyaan sudah ditutup | Ketik `.ivan` lalu balas langsung di chat |
-| `.mandi` | Mengirim candaan acak dan ringan tentang Ivan mandi (hanya di grup) | Ketik `.mandi` di grup |
+| `.mandi` | Mengirim satu pesan lucu acak soal mandi; balas pesan atau sebut seseorang untuk menandainya | Ketik `.mandi`, balas pesan dengan `.mandi`, atau `.mandi @pengguna` |
 | `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat). Saat waktu habis, bot memberi tahu tebak gambar sudah ditutup | `.tebak`, `.tebak 2`, `.tebak list` |
 | `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
 | `.jawab` | Menyerah dan melihat jawaban `.ivan` atau `.tebak` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |

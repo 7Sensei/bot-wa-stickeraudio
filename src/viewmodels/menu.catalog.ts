@@ -42,9 +42,13 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
-    title: 'Candaan grup',
+    title: 'Hiburan',
     entries: [
-      { commands: ['mandi'], summary: 'Kirim candaan acak tentang Ivan mandi.', plugin: true },
+      {
+        commands: ['mandi'],
+        summary: 'Kirim pesan lucu soal mandi (balas atau sebut seseorang untuk menandai).',
+        plugin: true,
+      },
     ],
   },
   {

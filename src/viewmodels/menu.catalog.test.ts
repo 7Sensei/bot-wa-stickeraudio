@@ -25,13 +25,16 @@ test('all menu lists registered commands without summaries', () => {
 });
 
 test('detailed menu includes summaries and splits output into multiple messages', () => {
-  const result = buildMenuMessages('alldetail', '.', ['anime']);
+  const result = buildMenuMessages('alldetail', '.', ['anime', 'mandi']);
 
   assert.ok(result);
   assert.ok(result.messages.length > 1);
   assert.match(result.messages[0]!, /Semua command dan ringkasan \(1\//);
   assert.ok(result.messages.some((message) => /\.anime\b/.test(message)));
   assert.ok(result.messages.some((message) => /Cari anime/.test(message)));
+  assert.ok(result.messages.some((message) =>
+    /Kirim pesan lucu soal mandi \(balas atau sebut seseorang untuk menandai\)/.test(message)
+  ));
 });
 
 test('unknown menu mode is rejected', () => {

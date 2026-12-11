@@ -6,6 +6,7 @@ import test from 'node:test';
 import type { ParsedCommand } from '../utils/message-extractor.js';
 import { GitHubProfileViewModel } from '../viewmodels/github-profile.vm.js';
 import { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
+import { MandiViewModel } from '../viewmodels/mandi.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
@@ -29,6 +30,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     stickerVM: new StickerViewModel(),
     githubVM: new GitHubProfileViewModel(),
     myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
+    mandiVM: new MandiViewModel(),
   };
 
   t.after(async () => {
@@ -61,7 +63,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
   assert.equal(latest, 'version-two');
 });
 
-test('built-in command plugins register metadata requirements', async (t) => {
+test('built-in command plugins register metadata requirements and mandi works in private chats', async (t) => {
   const manager = new PluginManager(path.resolve(process.cwd(), 'src', 'plugins'));
   t.after(() => manager.stop());
 
@@ -86,11 +88,27 @@ test('built-in command plugins register metadata requirements', async (t) => {
     stickerVM: new StickerViewModel(),
     githubVM: new GitHubProfileViewModel(),
     myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
+    mandiVM: new MandiViewModel(),
   };
-  const groupReply = await manager.dispatch('mandi', { ...context, isGroup: true }, services);
-  assert.match(groupReply?.menuText || '', /Ivan/);
-  assert.equal(
-    (await manager.dispatch('mandi', { ...context, isGroup: false }, services))?.menuText,
-    'Command .mandi hanya bisa digunakan di grup.'
-  );
+  const privateReply = await manager.dispatch('mandi', { ...context, isGroup: false }, services);
+  assert.ok(privateReply?.menuText);
+  assert.deepEqual(privateReply?.mentions, []);
+
+  const mentionedJid = '6281234567890@s.whatsapp.net';
+  const mentionedReply = await manager.dispatch('mandi', {
+    ...context,
+    chatId: 'group@g.us',
+    mentionedJids: [mentionedJid],
+    quotedParticipant: '6289876543210@s.whatsapp.net',
+  }, services);
+  assert.match(mentionedReply?.menuText || '', /^@6281234567890 /);
+  assert.deepEqual(mentionedReply?.mentions, [mentionedJid]);
+
+  const quotedReply = await manager.dispatch('mandi', {
+    ...context,
+    chatId: 'another-chat@s.whatsapp.net',
+    quotedParticipant: mentionedJid,
+  }, services);
+  assert.match(quotedReply?.menuText || '', /^@6281234567890 /);
+  assert.deepEqual(quotedReply?.mentions, [mentionedJid]);
 });

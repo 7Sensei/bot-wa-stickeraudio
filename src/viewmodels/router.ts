@@ -12,6 +12,7 @@ import { SettingsViewModel } from './settings.vm.js';
 import { GroupViewModel } from './group.vm.js';
 import { GitHubProfileViewModel } from './github-profile.vm.js';
 import { myAnimeListViewModel, MyAnimeListViewModel } from './myanimelist.vm.js';
+import { MandiViewModel } from './mandi.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 
@@ -36,7 +37,8 @@ export class CommandRouter {
     private readonly groupVM?: GroupViewModel,
     private readonly githubVM: GitHubProfileViewModel = new GitHubProfileViewModel(),
     private readonly pluginManager: PluginManager = commandPluginManager,
-    private readonly myAnimeListVM: MyAnimeListViewModel = myAnimeListViewModel
+    private readonly myAnimeListVM: MyAnimeListViewModel = myAnimeListViewModel,
+    private readonly mandiVM: MandiViewModel = new MandiViewModel()
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -394,6 +396,7 @@ export class CommandRouter {
             groupVM: this.groupVM,
             githubVM: this.githubVM,
             myAnimeListVM: this.myAnimeListVM,
+            mandiVM: this.mandiVM,
           });
           return pluginResponse
             ? { handled: true, ...pluginResponse }

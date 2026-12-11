@@ -2,6 +2,7 @@ import type { ParsedCommand } from '../utils/message-extractor.js';
 import type { GitHubProfileViewModel } from '../viewmodels/github-profile.vm.js';
 import type { GroupViewModel } from '../viewmodels/group.vm.js';
 import type { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
+import type { MandiViewModel } from '../viewmodels/mandi.vm.js';
 import type { StickerViewModel } from '../viewmodels/sticker.vm.js';
 
 export interface PluginServices {
@@ -9,6 +10,7 @@ export interface PluginServices {
   groupVM?: GroupViewModel;
   githubVM: GitHubProfileViewModel;
   myAnimeListVM: MyAnimeListViewModel;
+  mandiVM: MandiViewModel;
 }
 
 export interface PluginResponse {
