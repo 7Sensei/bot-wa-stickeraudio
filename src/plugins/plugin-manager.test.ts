@@ -16,6 +16,7 @@ import { IslamViewModel } from '../viewmodels/islam.vm.js';
 import { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
 import { HolidayViewModel } from '../viewmodels/holiday.vm.js';
 import { BmkgViewModel } from '../viewmodels/bmkg.vm.js';
+import { PostalCodeViewModel } from '../viewmodels/postal-code.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
@@ -228,6 +229,22 @@ function createBmkgViewModel(): BmkgViewModel {
   });
 }
 
+function createPostalCodeViewModel(): PostalCodeViewModel {
+  const entry = {
+    postalCode: '10110',
+    village: 'Gambir',
+    district: 'Gambir',
+    regency: 'Kota Administrasi Jakarta Pusat',
+    province: 'DKI Jakarta',
+  };
+  return new PostalCodeViewModel({
+    lookupByPostalCode: async () => [entry],
+    searchByArea: async () => [entry],
+    listProvinces: async () => ['DKI Jakarta', 'Jawa Tengah'],
+    listRegencies: async (province) => [`Kabupaten ${province || 'Pati'}`],
+  });
+}
+
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -258,6 +275,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     autoSholatVM: new AutoSholatViewModel(),
     holidayVM: createHolidayViewModel(),
     bmkgVM: createBmkgViewModel(),
+    postalCodeVM: createPostalCodeViewModel(),
   };
 
   t.after(async () => {
@@ -333,6 +351,9 @@ test('built-in command plugins register metadata requirements and mandi works in
   ]) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of ['kodepos', 'pos', 'postal', 'cekkodepos']) {
+    assert.equal(commands.includes(command), true);
+  }
   assert.equal(commands.includes('autosholat'), true);
   assert.equal(commands.includes('autoadzan'), true);
   for (const command of ['libur', 'harilibur', 'tanggalmerah', 'cuti']) {
@@ -358,6 +379,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     autoSholatVM: new AutoSholatViewModel(),
     holidayVM: createHolidayViewModel(),
     bmkgVM: createBmkgViewModel(),
+    postalCodeVM: createPostalCodeViewModel(),
   };
   const islamReply = await manager.dispatch('islam', {
     ...context,
@@ -390,6 +412,19 @@ test('built-in command plugins register metadata requirements and mandi works in
   }, services);
   assert.match(earthquakeReply?.menuText || '', /Potensi tsunami/);
   assert.equal(earthquakeReply?.imageUrl, 'https://data.bmkg.go.id/DataMKG/TEWS/20261212090555.mmi.jpg');
+  const postalHelpReply = await manager.dispatch('kodepos', {
+    ...context,
+    command: 'kodepos',
+    args: [],
+  }, services);
+  assert.match(postalHelpReply?.menuText || '', /Panduan Kode Pos Indonesia/);
+  const postalReply = await manager.dispatch('pos', {
+    ...context,
+    command: 'pos',
+    args: ['10110'],
+  }, services);
+  assert.match(postalReply?.menuText || '', /\*10110\*/);
+  assert.match(postalReply?.menuText || '', /Gambir/);
   const kursReply = await manager.dispatch('kurs', {
     ...context,
     command: 'kurs',

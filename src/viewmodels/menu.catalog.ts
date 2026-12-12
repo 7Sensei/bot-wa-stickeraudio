@@ -77,6 +77,16 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
+    title: 'Layanan Publik & Wilayah',
+    entries: [
+      {
+        commands: ['kodepos', 'pos', 'postal', 'cekkodepos'],
+        summary: 'Cari kode pos berdasarkan kode atau nama wilayah, serta lihat daftar provinsi dan kabupaten/kota (.kodepos 10110, .kodepos Kalirejo, Kudus, .kodepos provinsi).',
+        plugin: true,
+      },
+    ],
+  },
+  {
     title: 'Hiburan',
     entries: [
       {

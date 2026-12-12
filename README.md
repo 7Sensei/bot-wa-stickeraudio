@@ -258,6 +258,7 @@ npm start
 | `.islam` / `.sholat` / `.quran` / `.hadis` / `.arbain` / `.husna` / `.hijriah` / `.kiblat` | Fitur ibadah: jadwal sholat, pengingat otomatis grup, Al-Quran dan tafsir, hadis, Asmaul Husna, kalender Hijriah, dan arah kiblat | `.autosholat on Kudus wib`, `.sholat Kudus`, `.quran 2:255`, `.hadis cari sabar`, `.arbain 1`, `.husna 1`, `.hijriah`, `.kiblat Kudus` |
 | `.libur` / `.harilibur` / `.tanggalmerah` / `.cuti` | Cek libur nasional, cuti bersama, status tanggal, kalender bulanan, dan hari peringatan nasional | `.libur`, `.libur 2026`, `.libur desember`, `.libur 2026-12-25`, `.libur cari idul fitri` |
 | `.bmkg` / `.gempa` / `.cuaca` / `.nowcast` | Informasi gempa bumi, prakiraan cuaca 3 hari, dan peringatan dini cuaca BMKG | `.gempa`, `.gempa dirasakan`, `.cuaca Kudus`, atau `.nowcast` |
+| `.kodepos` / `.pos` / `.postal` / `.cekkodepos` | Cari kode pos dari kode atau nama wilayah, dan lihat daftar provinsi/kabupaten | `.kodepos 10110`, `.kodepos Kalirejo, Kudus`, `.kodepos provinsi` |
 | `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat). Saat waktu habis, bot memberi tahu tebak gambar sudah ditutup | `.tebak`, `.tebak 2`, `.tebak list` |
 | `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
 | `.jawab` | Menyerah dan melihat jawaban `.ivan` atau `.tebak` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
@@ -307,6 +308,8 @@ Pengingat jadwal sholat otomatis dikonfigurasi per grup oleh admin grup atau own
 Perintah `.libur`, `.harilibur`, `.tanggalmerah`, dan `.cuti` menggunakan API publik tanpa API key untuk melihat kalender libur nasional/cuti bersama Indonesia. Gunakan `.libur` untuk daftar terdekat, `.libur 2026` atau `.libur desember` untuk kalender, `.libur 2026-12-25` untuk memeriksa tanggal, `.libur cari idul fitri` untuk mencari perayaan, dan `.libur peringatan` untuk hari nasional non-libur. Respons bersumber dari SKB 3 Menteri (API Libur Indonesia); hasil disimpan dalam cache lokal selama 24 jam.
 
 Perintah `.bmkg`, `.gempa`, `.cuaca`, dan `.nowcast` menggunakan Data Terbuka BMKG tanpa API key. Bot menampilkan gempa terbaru beserta peta guncangan, daftar gempa M 5.0+/dirasakan, prakiraan cuaca tiga hari berdasarkan nama wilayah atau kode `adm4`, dan peringatan dini cuaca aktif yang dapat difilter berdasarkan provinsi. Data wilayah disimpan selama 24 jam, prakiraan/peringatan selama 30 menit, dan data gempa selama 5 menit.
+
+Perintah `.kodepos`, `.pos`, `.postal`, dan `.cekkodepos` menggunakan API Kode Pos Indonesia tanpa API key untuk mencari kode pos berdasarkan kode maupun nama desa/kecamatan/kabupaten, termasuk pencarian bertingkat dengan koma. Daftar provinsi dan kabupaten/kota juga tersedia; hasil disimpan dalam cache lokal selama 24 jam dan akan memakai API cadangan jika layanan utama bermasalah.
 
 Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan karena endpoint yang diperiksa menolak permintaan (`403`). Tema grup protokol khusus juga dilewati karena belum dapat diverifikasi. Aset visual dari repo sumber tidak digunakan.
 

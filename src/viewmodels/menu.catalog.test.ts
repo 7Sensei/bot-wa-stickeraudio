@@ -50,6 +50,10 @@ test('all menu lists registered commands without summaries', () => {
     'prakiraancuaca',
     'nowcast',
     'peringatancuaca',
+    'kodepos',
+    'pos',
+    'postal',
+    'cekkodepos',
     'custom-plugin-command',
   ]);
 
@@ -92,6 +96,10 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.prakiraancuaca\b/);
   assert.match(result.messages[0]!, /\.nowcast\b/);
   assert.match(result.messages[0]!, /\.peringatancuaca\b/);
+  assert.match(result.messages[0]!, /\.kodepos\b/);
+  assert.match(result.messages[0]!, /\.pos\b/);
+  assert.match(result.messages[0]!, /\.postal\b/);
+  assert.match(result.messages[0]!, /\.cekkodepos\b/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
 });
@@ -109,6 +117,7 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'autosholat',
     'libur',
     'bmkg',
+    'kodepos',
   ]);
 
   assert.ok(result);
@@ -142,6 +151,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Cek gempa terbaru dan peta guncangan.*\(\.gempa, \.gempa dirasakan, \.cuaca Kudus, \.nowcast\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Cari kode pos berdasarkan kode atau nama wilayah.*\(\.kodepos 10110, \.kodepos Kalirejo, Kudus, \.kodepos provinsi\)/i.test(message)
   ));
 });
 
