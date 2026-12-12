@@ -57,6 +57,16 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
+    title: 'Hari Libur & Kalender (.libur)',
+    entries: [
+      {
+        commands: ['libur', 'harilibur', 'tanggalmerah', 'cuti'],
+        summary: 'Cek libur nasional dan cuti bersama, kalender bulanan, hitung tanggal, pencarian, serta hari peringatan (.libur, .libur 2026, .libur desember, .libur 2026-12-25, .libur cari idul fitri).',
+        plugin: true,
+      },
+    ],
+  },
+  {
     title: 'Hiburan',
     entries: [
       {

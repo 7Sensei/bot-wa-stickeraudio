@@ -39,6 +39,10 @@ test('all menu lists registered commands without summaries', () => {
     'kiblat',
     'autosholat',
     'autoadzan',
+    'libur',
+    'harilibur',
+    'tanggalmerah',
+    'cuti',
     'custom-plugin-command',
   ]);
 
@@ -70,6 +74,10 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.kiblat\b/);
   assert.match(result.messages[0]!, /\.autosholat\b/);
   assert.match(result.messages[0]!, /\.autoadzan\b/);
+  assert.match(result.messages[0]!, /\.libur\b/);
+  assert.match(result.messages[0]!, /\.harilibur\b/);
+  assert.match(result.messages[0]!, /\.tanggalmerah\b/);
+  assert.match(result.messages[0]!, /\.cuti\b/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
 });
@@ -85,6 +93,7 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'tmdb',
     'islam',
     'autosholat',
+    'libur',
   ]);
 
   assert.ok(result);
@@ -112,6 +121,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Jadwal sholat, pengingat otomatis grup.*\(\.autosholat on Kudus, \.islam, \.sholat Kudus, \.quran 2:255/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Cek libur nasional dan cuti bersama.*\(\.libur, \.libur 2026, \.libur desember, \.libur 2026-12-25, \.libur cari idul fitri\)/i.test(message)
   ));
 });
 

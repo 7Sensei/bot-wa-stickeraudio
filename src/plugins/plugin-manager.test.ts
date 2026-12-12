@@ -14,6 +14,7 @@ import { TcgViewModel } from '../viewmodels/tcg.vm.js';
 import { TmdbViewModel } from '../viewmodels/tmdb.vm.js';
 import { IslamViewModel } from '../viewmodels/islam.vm.js';
 import { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
+import { HolidayViewModel } from '../viewmodels/holiday.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
@@ -175,6 +176,23 @@ function createTmdbViewModel(): TmdbViewModel {
   });
 }
 
+function createHolidayViewModel(): HolidayViewModel {
+  return new HolidayViewModel({
+    getHolidaysByYear: async () => [],
+    getHolidaysByMonth: async () => [],
+    checkDate: async (date) => ({
+      date,
+      dayName: 'Kamis',
+      status: 'hari_kerja',
+      holidays: [],
+      isWeekend: false,
+    }),
+    getUpcomingHolidays: async () => [],
+    searchHolidays: async () => [],
+    getNationalObservances: async () => [],
+  });
+}
+
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -203,6 +221,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     tmdbVM: createTmdbViewModel(),
     islamVM: new IslamViewModel(),
     autoSholatVM: new AutoSholatViewModel(),
+    holidayVM: createHolidayViewModel(),
   };
 
   t.after(async () => {
@@ -280,6 +299,9 @@ test('built-in command plugins register metadata requirements and mandi works in
   }
   assert.equal(commands.includes('autosholat'), true);
   assert.equal(commands.includes('autoadzan'), true);
+  for (const command of ['libur', 'harilibur', 'tanggalmerah', 'cuti']) {
+    assert.equal(commands.includes(command), true);
+  }
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -293,6 +315,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     tmdbVM: createTmdbViewModel(),
     islamVM: new IslamViewModel(),
     autoSholatVM: new AutoSholatViewModel(),
+    holidayVM: createHolidayViewModel(),
   };
   const islamReply = await manager.dispatch('islam', {
     ...context,
@@ -306,6 +329,12 @@ test('built-in command plugins register metadata requirements and mandi works in
     args: ['help'],
   }, services);
   assert.match(autoSholatReply?.menuText || '', /Pengingat Sholat Otomatis/);
+  const holidayReply = await manager.dispatch('libur', {
+    ...context,
+    command: 'libur',
+    args: ['help'],
+  }, services);
+  assert.match(holidayReply?.menuText || '', /Panduan Hari Libur Indonesia/);
   const kursReply = await manager.dispatch('kurs', {
     ...context,
     command: 'kurs',

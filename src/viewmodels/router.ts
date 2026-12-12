@@ -20,6 +20,7 @@ import { tcgViewModel, TcgViewModel } from './tcg.vm.js';
 import { tmdbViewModel, TmdbViewModel } from './tmdb.vm.js';
 import { islamViewModel, IslamViewModel } from './islam.vm.js';
 import { autoSholatViewModel, AutoSholatViewModel } from './auto-sholat.vm.js';
+import { holidayViewModel, HolidayViewModel } from './holiday.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 
@@ -53,7 +54,8 @@ export class CommandRouter {
     private readonly tcgVM: TcgViewModel = tcgViewModel,
     private readonly tmdbVM: TmdbViewModel = tmdbViewModel,
     private readonly islamVM: IslamViewModel = islamViewModel,
-    private readonly autoSholatVM: AutoSholatViewModel = autoSholatViewModel
+    private readonly autoSholatVM: AutoSholatViewModel = autoSholatViewModel,
+    private readonly holidayVM: HolidayViewModel = holidayViewModel
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -419,6 +421,7 @@ export class CommandRouter {
             tmdbVM: this.tmdbVM,
             islamVM: this.islamVM,
             autoSholatVM: this.autoSholatVM,
+            holidayVM: this.holidayVM,
           });
           return pluginResponse
             ? { handled: true, ...pluginResponse }
