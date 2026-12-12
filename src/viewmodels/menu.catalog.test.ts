@@ -3,13 +3,14 @@ import test from 'node:test';
 import { buildMenuMessages } from './menu.catalog.js';
 
 test('default menu lists features without command details', () => {
-  const result = buildMenuMessages(undefined, '.', []);
+  const result = buildMenuMessages(undefined, '.', ['ff', 'freefire', 'cekff']);
 
   assert.ok(result);
   assert.equal(result.messages.length, 1);
   assert.match(result.messages[0]!, /Stiker dan media/);
   assert.match(result.messages[0]!, /Game dan trivia/);
   assert.doesNotMatch(result.messages[0]!, /\.s\b|Ubah gambar/i);
+  assert.doesNotMatch(result.messages[0]!, /Free Fire|freefire/i);
 });
 
 test('all menu lists registered commands without summaries', () => {
@@ -58,6 +59,9 @@ test('all menu lists registered commands without summaries', () => {
     'umk',
     'umr',
     'upah',
+    'ff',
+    'freefire',
+    'cekff',
     'custom-plugin-command',
   ]);
 
@@ -108,6 +112,7 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.umk\b/);
   assert.match(result.messages[0]!, /\.umr\b/);
   assert.match(result.messages[0]!, /\.upah\b/);
+  assert.doesNotMatch(result.messages[0]!, /\.ff\b|\.freefire\b|\.cekff\b/i);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
 });
@@ -128,6 +133,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'kodepos',
     'ump',
     'umk',
+    'ff',
+    'freefire',
+    'cekff',
   ]);
 
   assert.ok(result);
@@ -167,6 +175,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Cek daftar dan riwayat upah minimum provinsi.*\(\.ump Jawa Tengah, \.ump semua, \.ump riwayat DKI Jakarta, \.umk Kota Bandung\)/i.test(message)
+  ));
+  assert.ok(result.messages.every((message) =>
+    !/\.ff\b|\.freefire\b|\.cekff\b/i.test(message)
   ));
 });
 

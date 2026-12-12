@@ -212,6 +212,8 @@ const MENU_GROUPS: readonly MenuGroup[] = [
   },
 ];
 
+const HIDDEN_MENU_COMMANDS = new Set(['ff', 'freefire', 'cekff']);
+
 export type MenuContent = { messages: string[] } | null;
 
 function getActiveGroups(pluginCommands: readonly string[]): MenuGroup[] {
@@ -230,7 +232,7 @@ function getActiveGroups(pluginCommands: readonly string[]): MenuGroup[] {
   })).filter((group) => group.entries.length > 0);
 
   const extraCommands = [...activePlugins]
-    .filter((command) => !knownPluginCommands.has(command))
+    .filter((command) => !knownPluginCommands.has(command) && !HIDDEN_MENU_COMMANDS.has(command))
     .sort();
   if (extraCommands.length > 0) {
     groups.push({

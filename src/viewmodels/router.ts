@@ -24,6 +24,7 @@ import { holidayViewModel, HolidayViewModel } from './holiday.vm.js';
 import { bmkgViewModel, BmkgViewModel } from './bmkg.vm.js';
 import { postalCodeViewModel, PostalCodeViewModel } from './postal-code.vm.js';
 import { wageViewModel, WageViewModel } from './wage.vm.js';
+import { freeFireViewModel, FreeFireViewModel } from './freefire.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 
@@ -61,7 +62,8 @@ export class CommandRouter {
     private readonly holidayVM: HolidayViewModel = holidayViewModel,
     private readonly bmkgVM: BmkgViewModel = bmkgViewModel,
     private readonly postalCodeVM: PostalCodeViewModel = postalCodeViewModel,
-    private readonly wageVM: WageViewModel = wageViewModel
+    private readonly wageVM: WageViewModel = wageViewModel,
+    private readonly freefireVM: FreeFireViewModel = freeFireViewModel
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -431,6 +433,7 @@ export class CommandRouter {
             bmkgVM: this.bmkgVM,
             postalCodeVM: this.postalCodeVM,
             wageVM: this.wageVM,
+            freefireVM: this.freefireVM,
           });
           return pluginResponse
             ? { handled: true, ...pluginResponse }

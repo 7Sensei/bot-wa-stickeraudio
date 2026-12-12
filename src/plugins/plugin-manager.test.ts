@@ -18,6 +18,7 @@ import { HolidayViewModel } from '../viewmodels/holiday.vm.js';
 import { BmkgViewModel } from '../viewmodels/bmkg.vm.js';
 import { PostalCodeViewModel } from '../viewmodels/postal-code.vm.js';
 import { WageViewModel } from '../viewmodels/wage.vm.js';
+import { FreeFireViewModel } from '../viewmodels/freefire.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
@@ -284,6 +285,52 @@ function createWageViewModel(): WageViewModel {
   });
 }
 
+function createFreeFireViewModel(): FreeFireViewModel {
+  const info = {
+    basicInfo: {
+      accountId: '10000001',
+      nickname: 'Player One',
+      level: 72,
+      rank: 306,
+      maxRank: 320,
+      csRank: 18,
+      csMaxRank: 20,
+      rankingPoints: 4500,
+      region: 'SG',
+      liked: 1234,
+      title: 'Champion',
+      badgeId: 'badge-1',
+      bannerId: 'banner-1',
+    },
+    clanBasicInfo: null,
+    petInfo: null,
+    creditScoreInfo: { creditScore: 100 },
+    socialInfo: { signature: 'Ready to play' },
+  };
+  const modeStats = {
+    gamesPlayed: 10,
+    wins: 3,
+    kills: 24,
+    deaths: 8,
+    headshots: 12,
+    top3: 4,
+    top5: 7,
+    top10: 9,
+    kdRatio: 3,
+  };
+  return new FreeFireViewModel({
+    getPlayerInfo: async () => info,
+    getPlayerStats: async () => ({
+      brCareer_solo: modeStats,
+      brCareer_duo: modeStats,
+      brCareer_squad: modeStats,
+    }),
+    checkBanStatus: async () => ({ isBanned: false, period: 0, status: 'ok' }),
+    getPlayerWishlist: async () => [],
+    getCraftlandMap: async () => ({ mapName: 'Arena' }),
+  });
+}
+
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -316,6 +363,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     bmkgVM: createBmkgViewModel(),
     postalCodeVM: createPostalCodeViewModel(),
     wageVM: createWageViewModel(),
+    freefireVM: createFreeFireViewModel(),
   };
 
   t.after(async () => {
@@ -407,6 +455,9 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['ump', 'umk', 'umr', 'upah']) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of ['ff', 'freefire', 'cekff']) {
+    assert.equal(commands.includes(command), true);
+  }
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -424,6 +475,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     bmkgVM: createBmkgViewModel(),
     postalCodeVM: createPostalCodeViewModel(),
     wageVM: createWageViewModel(),
+    freefireVM: createFreeFireViewModel(),
   };
   const islamReply = await manager.dispatch('islam', {
     ...context,
@@ -482,6 +534,19 @@ test('built-in command plugins register metadata requirements and mandi works in
   }, services);
   assert.match(umkReply?.menuText || '', /UMK Kabupaten Kudus/);
   assert.match(umkReply?.menuText || '', /Sumber: Refnusa/);
+  const freeFireHelpReply = await manager.dispatch('ff', {
+    ...context,
+    command: 'ff',
+    args: ['help'],
+  }, services);
+  assert.match(freeFireHelpReply?.menuText || '', /Panduan Free Fire/);
+  const freeFireProfileReply = await manager.dispatch('freefire', {
+    ...context,
+    command: 'freefire',
+    args: ['10000001'],
+  }, services);
+  assert.match(freeFireProfileReply?.menuText || '', /Player One/);
+  assert.match(freeFireProfileReply?.menuText || '', /Sumber: Free Fire Community API/);
   const kursReply = await manager.dispatch('kurs', {
     ...context,
     command: 'kurs',

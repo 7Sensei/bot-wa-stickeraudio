@@ -36,6 +36,7 @@ export interface BotConfig {
   readonly malClientId: string;
   readonly apitcgApiKey: string;
   readonly tmdbApiKey: string;
+  readonly freefireApiKey: string;
 }
 
 export const config: BotConfig = {
@@ -74,6 +75,7 @@ export const config: BotConfig = {
   malClientId: '',
   apitcgApiKey: '',
   tmdbApiKey: '',
+  freefireApiKey: '',
 };
 
 // Simpan password vault sebagai properti non-enumerable agar tidak pernah ikut tercetak saat config di-log/JSON.stringify
@@ -100,6 +102,13 @@ Object.defineProperty(config, 'apitcgApiKey', {
 
 Object.defineProperty(config, 'tmdbApiKey', {
   value: process.env.TMDB_API_KEY || '',
+  enumerable: false,
+  writable: false,
+  configurable: false,
+});
+
+Object.defineProperty(config, 'freefireApiKey', {
+  value: process.env.FREEFIRE_API_KEY ?? '',
   enumerable: false,
   writable: false,
   configurable: false,
