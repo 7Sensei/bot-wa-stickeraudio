@@ -104,6 +104,16 @@ const MENU_GROUPS: readonly MenuGroup[] = [
         summary: 'Cek persentase kegilaan diri sendiri atau orang lain lewat tag, reply, atau nama (.cekgila @tag, .cekgila (reply pesan), .cekgila Budi).',
         plugin: true,
       },
+      {
+        commands: ['mancing', 'pancing', 'fishing', 'topmancing', 'tasikan'],
+        summary: 'Main Mancing Mania: tangkap ikan, kumpulkan koin, upgrade joran, lihat tas dan papan peringkat (.mancing, .mancing tas, .mancing upgrade, .topmancing).',
+        plugin: true,
+      },
+      {
+        commands: ['amongus', 'au', 'impostor', 'vote', 'tuduh'],
+        summary: 'Main Among Us grup dengan peran rahasia, petunjuk, dan voting tersangka (.amongus, ikut, .amongus mulai, .amongus vote, .vote 2).',
+        plugin: true,
+      },
     ],
   },
   {

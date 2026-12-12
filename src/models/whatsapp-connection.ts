@@ -250,6 +250,11 @@ export function createWhatsAppConnection(
 
       const chatId = msg.key.remoteJid || '';
       const senderId = msg.key.participantAlt ?? msg.key.participant ?? msg.key.remoteJid ?? '';
+      const participantJid = msg.key.participant ?? msg.key.remoteJid ?? '';
+      const dmCandidate = participantJid.endsWith('@lid')
+        ? msg.key.participantAlt
+        : participantJid;
+      const dmJid = dmCandidate?.endsWith('@s.whatsapp.net') ? dmCandidate : undefined;
       const alternateSenderId = msg.key.participantAlt
         ? msg.key.participant ?? undefined
         : undefined;
@@ -258,6 +263,33 @@ export function createWhatsAppConnection(
       try {
         if (!rawText.startsWith(config.prefix)) {
           if (config.allowedChats.length > 0 && !config.allowedChats.includes(chatId)) return;
+          if (chatId.endsWith('@g.us') && /^(ikut|join)$/i.test(rawText.trim())) {
+            const joinResult = await connectionRuntime.router.route({
+              chatId,
+              senderId,
+              senderJid: senderId,
+              participantJid,
+              dmJid,
+              senderName: msg.pushName || undefined,
+              messageId,
+              command: '',
+              args: [],
+              rawText,
+              isGroup: true,
+            });
+            if (joinResult.handled) {
+              connectionRuntime.whatsAppView.rememberMessage(msg);
+              if (joinResult.isMenu && joinResult.menuText) {
+                await connectionRuntime.whatsAppView.sendMenu(
+                  chatId,
+                  joinResult.menuText,
+                  messageId,
+                  joinResult.mentions
+                );
+              }
+              return;
+            }
+          }
           const gameJudgement = connectionRuntime.gameVM.judgeText({
             chatId,
             senderJid: senderId,
@@ -394,6 +426,8 @@ export function createWhatsAppConnection(
           quotedMessageType,
           mentionedJids,
           senderJid: senderId,
+          participantJid,
+          dmJid,
           senderName: msg.pushName || undefined,
           alternateSenderId,
           isGroup,

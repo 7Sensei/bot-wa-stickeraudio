@@ -251,6 +251,8 @@ npm start
 | `.ivan` | Mengirim pertanyaan trivia acak; jawab langsung di chat (reply = tandai orang itu, batas waktu 180 dtk, maks 3 salah/orang). Saat waktu habis, bot memberi tahu pertanyaan sudah ditutup | Ketik `.ivan` lalu balas langsung di chat |
 | `.mandi` | Mengirim satu pesan lucu acak soal mandi; balas pesan atau sebut seseorang untuk menandainya | Ketik `.mandi`, balas pesan dengan `.mandi`, atau `.mandi @pengguna` |
 | `.cekgila` / `.gila` | Menghitung persentase kegilaan diri sendiri atau orang lain; bisa dengan tag, reply, atau nama | `.cekgila @tag`, balas pesan dengan `.gila`, atau `.cekgila Budi` |
+| `.mancing` / `.pancing` / `.fishing` | Mini-game memancing: kumpulkan ikan, koin dan XP; upgrade joran, lihat tas serta leaderboard | `.mancing`, `.mancing tas`, `.mancing upgrade`, `.topmancing` |
+| `.amongus` / `.au` / `.impostor` | Mini-game deduksi sosial grup dengan peran rahasia, petunjuk, DM pribadi, dan voting | `.amongus`, ketik `ikut`, `.amongus mulai`, `.amongus vote`, `.vote 2` |
 | `.kurs` / `.valas` | Melihat kurs referensi pasar; nominal opsional menampilkan simulasi konversi ke Rupiah | `.kurs`, `.kurs SGD`, atau `.kurs USD 100` |
 | `.crypto` / `.koin` / `.coin` | Melihat harga aset kripto atau mengonversi jumlah antar aset kripto dan fiat | `.crypto`, `.crypto ETH`, atau `.crypto 1 btc eth` |
 | `.steam` | Mencari game, melihat detail AppID dan pemain aktif, atau daftar diskon Steam Indonesia | `.steam Dota 2`, `.steam 730`, atau `.steam diskon` |

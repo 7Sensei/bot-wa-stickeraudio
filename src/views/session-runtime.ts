@@ -14,6 +14,7 @@ import { CommandRouter } from '../viewmodels/router.js';
 import { WhatsAppView, type WASocket } from './whatsapp.view.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import { config } from '../config/index.js';
+import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 
 export interface SessionRuntime {
   sessionId: string;
@@ -47,6 +48,11 @@ export function createSessionRuntime(
   const settingsVM = new SettingsViewModel(settingsRepository, config.botOwnerJids);
   const whatsAppView = new WhatsAppView(stStore, auStore, log);
   const groupVM = new GroupViewModel(whatsAppView);
+  const amongUsVM = new AmongUsViewModel(
+    Math.random,
+    (groupJid, text, mentions) => whatsAppView.sendGroupMessage(groupJid, text, mentions),
+    (userJid, text) => whatsAppView.sendDirectMessage(userJid, text)
+  );
   const router = new CommandRouter(
     stickerVM,
     audioVM,
@@ -55,7 +61,8 @@ export function createSessionRuntime(
     tebakVM,
     gameVM,
     settingsVM,
-    groupVM
+    groupVM,
+    amongUsVM
   );
   questionRepo.setExpirationHandler(({ chatId, kind }) => {
     const text =
@@ -74,6 +81,7 @@ export function createSessionRuntime(
     whatsAppView,
     bindSocket: (sock: WASocket) => whatsAppView.bindSocket(sock),
     dispose: () => {
+      amongUsVM.dispose();
       questionRepo.dispose();
       whatsAppView.dispose();
     },

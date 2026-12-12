@@ -13,6 +13,8 @@ export interface ParsedCommand {
   chatId: string;
   senderId: string;
   senderJid?: string;
+  participantJid?: string;
+  dmJid?: string;
   senderName?: string;
   messageId: string;
   command: string;

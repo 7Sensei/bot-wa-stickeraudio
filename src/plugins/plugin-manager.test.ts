@@ -20,7 +20,10 @@ import { PostalCodeViewModel } from '../viewmodels/postal-code.vm.js';
 import { WageViewModel } from '../viewmodels/wage.vm.js';
 import { FreeFireViewModel } from '../viewmodels/freefire.vm.js';
 import { CekGilaViewModel } from '../viewmodels/cek-gila.vm.js';
+import { FishingViewModel } from '../viewmodels/fishing.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
+import { FishingStore } from '../models/fishing.store.js';
+import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
 function createKursViewModel(): KursViewModel {
@@ -366,6 +369,12 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     wageVM: createWageViewModel(),
     freefireVM: createFreeFireViewModel(),
     cekGilaVM: new CekGilaViewModel(() => 0.5),
+    fishingVM: new FishingViewModel(
+      new FishingStore(path.join(directory, 'data', 'fishing.json')),
+      () => 100_000,
+      () => 0.2
+    ),
+    amongUsVM: new AmongUsViewModel(),
   };
 
   t.after(async () => {
@@ -401,6 +410,14 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
 test('built-in command plugins register metadata requirements and mandi works in private chats', async (t) => {
   const manager = new PluginManager(path.resolve(process.cwd(), 'src', 'plugins'));
   t.after(() => manager.stop());
+  const fishingDirectory = await mkdtemp(path.join(os.tmpdir(), 'fishing-plugin-test-'));
+  t.after(() => rm(fishingDirectory, { recursive: true, force: true }));
+  const amongUsVM = new AmongUsViewModel(
+    () => 0,
+    async () => undefined,
+    async () => true
+  );
+  t.after(() => amongUsVM.dispose());
 
   await manager.start();
   assert.equal(manager.requiresGroupMetadata('gc-close'), true);
@@ -463,6 +480,12 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['cekgila', 'gila']) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of ['mancing', 'pancing', 'fishing', 'topmancing', 'tasikan']) {
+    assert.equal(commands.includes(command), true);
+  }
+  for (const command of ['amongus', 'au', 'impostor', 'vote', 'tuduh']) {
+    assert.equal(commands.includes(command), true);
+  }
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -482,7 +505,42 @@ test('built-in command plugins register metadata requirements and mandi works in
     wageVM: createWageViewModel(),
     freefireVM: createFreeFireViewModel(),
     cekGilaVM: new CekGilaViewModel(() => 0.5),
+    fishingVM: new FishingViewModel(
+      new FishingStore(path.join(fishingDirectory, 'fishing.json')),
+      () => 100_000,
+      () => 0.2
+    ),
+    amongUsVM,
   };
+  const fishingHelp = await manager.dispatch('mancing', {
+    ...context,
+    command: 'mancing',
+    args: ['help'],
+    senderJid: context.senderId,
+    senderName: 'Pemancing',
+  }, services);
+  assert.match(fishingHelp?.menuText || '', /Mancing Mania — Panduan/);
+  const fishingLeaderboard = await manager.dispatch('topmancing', {
+    ...context,
+    command: 'topmancing',
+    args: [],
+    senderJid: context.senderId,
+  }, services);
+  assert.match(fishingLeaderboard?.menuText || '', /Belum ada pemancing/);
+  const fishingBag = await manager.dispatch('tasikan', {
+    ...context,
+    command: 'tasikan',
+    args: [],
+    senderJid: context.senderId,
+  }, services);
+  assert.match(fishingBag?.menuText || '', /Tas Pemancing/);
+  const amongUsHelp = await manager.dispatch('au', {
+    ...context,
+    command: 'au',
+    args: ['help'],
+    isGroup: true,
+  }, services);
+  assert.match(amongUsHelp?.menuText || '', /Among Us — Panduan/);
   const cekGilaReply = await manager.dispatch('cekgila', {
     ...context,
     command: 'cekgila',

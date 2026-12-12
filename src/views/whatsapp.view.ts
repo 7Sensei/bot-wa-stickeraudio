@@ -522,6 +522,27 @@ export class WhatsAppView {
     }
   }
 
+  async sendGroupMessage(
+    groupJid: string,
+    text: string,
+    mentions?: string[]
+  ): Promise<void> {
+    await this.sendMenu(groupJid, text, undefined, mentions);
+  }
+
+  async sendDirectMessage(userJid: string, text: string): Promise<boolean> {
+    if (!this.sock) return false;
+    try {
+      await this.runOutbound(userJid, text, async (sock) => {
+        await sock.sendMessage(userJid, { text });
+      });
+      return true;
+    } catch (error) {
+      this.log.error({ err: error, userJid }, 'Gagal mengirim DM Among Us');
+      return false;
+    }
+  }
+
   async sendMenuMessages(
     chatId: string,
     menuTexts: readonly string[],

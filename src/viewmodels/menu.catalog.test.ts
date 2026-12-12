@@ -3,7 +3,9 @@ import test from 'node:test';
 import { buildMenuMessages } from './menu.catalog.js';
 
 test('default menu lists features without command details', () => {
-  const result = buildMenuMessages(undefined, '.', ['ff', 'freefire', 'cekff', 'mandi', 'cekgila']);
+  const result = buildMenuMessages(undefined, '.', [
+    'ff', 'freefire', 'cekff', 'mandi', 'cekgila', 'mancing', 'amongus',
+  ]);
 
   assert.ok(result);
   assert.equal(result.messages.length, 1);
@@ -20,6 +22,16 @@ test('all menu lists registered commands without summaries', () => {
     'mandi',
     'cekgila',
     'gila',
+    'mancing',
+    'pancing',
+    'fishing',
+    'topmancing',
+    'tasikan',
+    'amongus',
+    'au',
+    'impostor',
+    'vote',
+    'tuduh',
     'kurs',
     'valas',
     'crypto',
@@ -75,6 +87,16 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.mandi\b/);
   assert.match(result.messages[0]!, /\.cekgila\b/);
   assert.match(result.messages[0]!, /\.gila\b/);
+  assert.match(result.messages[0]!, /\.mancing\b/);
+  assert.match(result.messages[0]!, /\.pancing\b/);
+  assert.match(result.messages[0]!, /\.fishing\b/);
+  assert.match(result.messages[0]!, /\.topmancing\b/);
+  assert.match(result.messages[0]!, /\.tasikan\b/);
+  assert.match(result.messages[0]!, /\.amongus\b/);
+  assert.match(result.messages[0]!, /\.au\b/);
+  assert.match(result.messages[0]!, /\.impostor\b/);
+  assert.match(result.messages[0]!, /\.vote\b/);
+  assert.match(result.messages[0]!, /\.tuduh\b/);
   assert.match(result.messages[0]!, /\.kurs\b/);
   assert.match(result.messages[0]!, /\.valas\b/);
   assert.match(result.messages[0]!, /\.crypto\b/);
@@ -128,6 +150,16 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'mandi',
     'cekgila',
     'gila',
+    'mancing',
+    'pancing',
+    'fishing',
+    'topmancing',
+    'tasikan',
+    'amongus',
+    'au',
+    'impostor',
+    'vote',
+    'tuduh',
     'kurs',
     'crypto',
     'steam',
@@ -155,6 +187,12 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Cek persentase kegilaan diri sendiri atau orang lain.*\(\.cekgila @tag, \.cekgila \(reply pesan\), \.cekgila Budi\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Main Mancing Mania: tangkap ikan, kumpulkan koin, upgrade joran, lihat tas dan papan peringkat.*\(\.mancing, \.mancing tas, \.mancing upgrade, \.topmancing\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Main Among Us grup dengan peran rahasia, petunjuk, dan voting tersangka.*\(\.amongus, ikut, \.amongus mulai, \.amongus vote, \.vote 2\)/i.test(message)
   ));
   assert.ok(result.messages.some((message) =>
     /simulasi konversi Rupiah \(\.kurs USD 100\)/.test(message)

@@ -17,6 +17,8 @@ import type { WageViewModel } from '../viewmodels/wage.vm.js';
 import type { FreeFireViewModel } from '../viewmodels/freefire.vm.js';
 import type { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import type { CekGilaViewModel } from '../viewmodels/cek-gila.vm.js';
+import type { FishingViewModel } from '../viewmodels/fishing.vm.js';
+import type { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 
 export interface PluginServices {
   stickerVM: StickerViewModel;
@@ -37,6 +39,8 @@ export interface PluginServices {
   wageVM: WageViewModel;
   freefireVM: FreeFireViewModel;
   cekGilaVM: CekGilaViewModel;
+  fishingVM: FishingViewModel;
+  amongUsVM: AmongUsViewModel;
 }
 
 export interface PluginResponse {

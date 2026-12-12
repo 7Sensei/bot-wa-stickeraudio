@@ -26,6 +26,8 @@ import { postalCodeViewModel, PostalCodeViewModel } from './postal-code.vm.js';
 import { wageViewModel, WageViewModel } from './wage.vm.js';
 import { freeFireViewModel, FreeFireViewModel } from './freefire.vm.js';
 import { cekGilaViewModel, CekGilaViewModel } from './cek-gila.vm.js';
+import { fishingViewModel, FishingViewModel } from './fishing.vm.js';
+import { amongUsViewModel, AmongUsViewModel } from './among-us.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 
@@ -49,6 +51,7 @@ export class CommandRouter {
     private readonly gameVM: GameViewModel = new GameViewModel(),
     private readonly settingsVM?: SettingsViewModel,
     private readonly groupVM?: GroupViewModel,
+    private readonly amongUsVM: AmongUsViewModel = amongUsViewModel,
     private readonly githubVM: GitHubProfileViewModel = new GitHubProfileViewModel(),
     private readonly pluginManager: PluginManager = commandPluginManager,
     private readonly myAnimeListVM: MyAnimeListViewModel = myAnimeListViewModel,
@@ -65,7 +68,8 @@ export class CommandRouter {
     private readonly postalCodeVM: PostalCodeViewModel = postalCodeViewModel,
     private readonly wageVM: WageViewModel = wageViewModel,
     private readonly freefireVM: FreeFireViewModel = freeFireViewModel,
-    private readonly cekGilaVM: CekGilaViewModel = cekGilaViewModel
+    private readonly cekGilaVM: CekGilaViewModel = cekGilaViewModel,
+    private readonly fishingVM: FishingViewModel = fishingViewModel
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -101,7 +105,28 @@ export class CommandRouter {
 
     // Jika pesan tidak diawali dengan prefix, abaikan
     if (!rawText.startsWith(prefix)) {
-      return { handled: false };
+      if (!context.isGroup || !this.amongUsVM.hasOpenLobby(context.chatId)) {
+        return { handled: false };
+      }
+      const joinResult = await this.amongUsVM.handleNonPrefixJoin({
+        chatId: context.chatId,
+        command: rawText.trim(),
+        args: [],
+        senderId: context.senderId,
+        senderJid: context.senderJid,
+        participantJid: context.participantJid,
+        dmJid: context.dmJid,
+        senderName: context.senderName,
+        isGroup: context.isGroup,
+      });
+      return joinResult
+        ? {
+            handled: true,
+            isMenu: true,
+            menuText: joinResult.text,
+            mentions: joinResult.mentions,
+          }
+        : { handled: false };
     }
 
     // Ambil string perintah tanpa prefix
@@ -437,6 +462,8 @@ export class CommandRouter {
             wageVM: this.wageVM,
             freefireVM: this.freefireVM,
             cekGilaVM: this.cekGilaVM,
+            fishingVM: this.fishingVM,
+            amongUsVM: this.amongUsVM,
           });
           return pluginResponse
             ? { handled: true, ...pluginResponse }
