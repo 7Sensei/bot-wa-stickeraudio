@@ -84,6 +84,11 @@ const MENU_GROUPS: readonly MenuGroup[] = [
         summary: 'Cari kode pos berdasarkan kode atau nama wilayah, serta lihat daftar provinsi dan kabupaten/kota (.kodepos 10110, .kodepos Kalirejo, Kudus, .kodepos provinsi).',
         plugin: true,
       },
+      {
+        commands: ['ump', 'umk', 'umr', 'upah'],
+        summary: 'Cek daftar dan riwayat upah minimum provinsi serta UMK kabupaten/kota (.ump Jawa Tengah, .ump semua, .ump riwayat DKI Jakarta, .umk Kota Bandung).',
+        plugin: true,
+      },
     ],
   },
   {

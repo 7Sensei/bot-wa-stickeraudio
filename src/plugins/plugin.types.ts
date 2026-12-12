@@ -13,6 +13,7 @@ import type { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
 import type { HolidayViewModel } from '../viewmodels/holiday.vm.js';
 import type { BmkgViewModel } from '../viewmodels/bmkg.vm.js';
 import type { PostalCodeViewModel } from '../viewmodels/postal-code.vm.js';
+import type { WageViewModel } from '../viewmodels/wage.vm.js';
 import type { StickerViewModel } from '../viewmodels/sticker.vm.js';
 
 export interface PluginServices {
@@ -31,6 +32,7 @@ export interface PluginServices {
   holidayVM: HolidayViewModel;
   bmkgVM: BmkgViewModel;
   postalCodeVM: PostalCodeViewModel;
+  wageVM: WageViewModel;
 }
 
 export interface PluginResponse {

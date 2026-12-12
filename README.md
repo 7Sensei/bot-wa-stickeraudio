@@ -259,6 +259,7 @@ npm start
 | `.libur` / `.harilibur` / `.tanggalmerah` / `.cuti` | Cek libur nasional, cuti bersama, status tanggal, kalender bulanan, dan hari peringatan nasional | `.libur`, `.libur 2026`, `.libur desember`, `.libur 2026-12-25`, `.libur cari idul fitri` |
 | `.bmkg` / `.gempa` / `.cuaca` / `.nowcast` | Informasi gempa bumi, prakiraan cuaca 3 hari, dan peringatan dini cuaca BMKG | `.gempa`, `.gempa dirasakan`, `.cuaca Kudus`, atau `.nowcast` |
 | `.kodepos` / `.pos` / `.postal` / `.cekkodepos` | Cari kode pos dari kode atau nama wilayah, dan lihat daftar provinsi/kabupaten | `.kodepos 10110`, `.kodepos Kalirejo, Kudus`, `.kodepos provinsi` |
+| `.ump` / `.umk` / `.umr` / `.upah` | Cek UMP seluruh provinsi, nominal dan riwayat kenaikan, serta UMK kabupaten/kota | `.ump Jawa Tengah`, `.ump semua`, `.ump riwayat DKI Jakarta`, `.umk Kota Bandung` |
 | `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat). Saat waktu habis, bot memberi tahu tebak gambar sudah ditutup | `.tebak`, `.tebak 2`, `.tebak list` |
 | `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
 | `.jawab` | Menyerah dan melihat jawaban `.ivan` atau `.tebak` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
@@ -310,6 +311,8 @@ Perintah `.libur`, `.harilibur`, `.tanggalmerah`, dan `.cuti` menggunakan API pu
 Perintah `.bmkg`, `.gempa`, `.cuaca`, dan `.nowcast` menggunakan Data Terbuka BMKG tanpa API key. Bot menampilkan gempa terbaru beserta peta guncangan, daftar gempa M 5.0+/dirasakan, prakiraan cuaca tiga hari berdasarkan nama wilayah atau kode `adm4`, dan peringatan dini cuaca aktif yang dapat difilter berdasarkan provinsi. Data wilayah disimpan selama 24 jam, prakiraan/peringatan selama 30 menit, dan data gempa selama 5 menit.
 
 Perintah `.kodepos`, `.pos`, `.postal`, dan `.cekkodepos` menggunakan API Kode Pos Indonesia tanpa API key untuk mencari kode pos berdasarkan kode maupun nama desa/kecamatan/kabupaten, termasuk pencarian bertingkat dengan koma. Daftar provinsi dan kabupaten/kota juga tersedia; hasil disimpan dalam cache lokal selama 24 jam dan akan memakai API cadangan jika layanan utama bermasalah.
+
+Perintah `.ump`, `.umk`, `.umr`, dan `.upah` menggunakan [Refnusa API](https://refnusa.dev) tanpa API key untuk melihat UMP terbaru atau tahun tertentu, daftar nasional, riwayat kenaikan provinsi, serta UMK kabupaten/kota. Jika UMK belum tersedia di dataset, bot menampilkan UMP provinsi induknya. Data wilayah dan upah disimpan dalam cache lokal selama 24 jam.
 
 Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan karena endpoint yang diperiksa menolak permintaan (`403`). Tema grup protokol khusus juga dilewati karena belum dapat diverifikasi. Aset visual dari repo sumber tidak digunakan.
 

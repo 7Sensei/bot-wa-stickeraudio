@@ -54,6 +54,10 @@ test('all menu lists registered commands without summaries', () => {
     'pos',
     'postal',
     'cekkodepos',
+    'ump',
+    'umk',
+    'umr',
+    'upah',
     'custom-plugin-command',
   ]);
 
@@ -100,6 +104,10 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.pos\b/);
   assert.match(result.messages[0]!, /\.postal\b/);
   assert.match(result.messages[0]!, /\.cekkodepos\b/);
+  assert.match(result.messages[0]!, /\.ump\b/);
+  assert.match(result.messages[0]!, /\.umk\b/);
+  assert.match(result.messages[0]!, /\.umr\b/);
+  assert.match(result.messages[0]!, /\.upah\b/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
 });
@@ -118,6 +126,8 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'libur',
     'bmkg',
     'kodepos',
+    'ump',
+    'umk',
   ]);
 
   assert.ok(result);
@@ -154,6 +164,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Cari kode pos berdasarkan kode atau nama wilayah.*\(\.kodepos 10110, \.kodepos Kalirejo, Kudus, \.kodepos provinsi\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Cek daftar dan riwayat upah minimum provinsi.*\(\.ump Jawa Tengah, \.ump semua, \.ump riwayat DKI Jakarta, \.umk Kota Bandung\)/i.test(message)
   ));
 });
 

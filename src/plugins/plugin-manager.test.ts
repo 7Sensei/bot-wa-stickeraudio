@@ -17,6 +17,7 @@ import { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
 import { HolidayViewModel } from '../viewmodels/holiday.vm.js';
 import { BmkgViewModel } from '../viewmodels/bmkg.vm.js';
 import { PostalCodeViewModel } from '../viewmodels/postal-code.vm.js';
+import { WageViewModel } from '../viewmodels/wage.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
@@ -245,6 +246,44 @@ function createPostalCodeViewModel(): PostalCodeViewModel {
   });
 }
 
+function createWageViewModel(): WageViewModel {
+  const record = {
+    year: 2026,
+    provinceCode: '33',
+    provinceName: 'Jawa Tengah',
+    amountIdr: 2_327_386,
+    sourceInstrument: 'Keputusan Gubernur Jawa Tengah Tahun 2025',
+    effectiveDate: '2026-01-01',
+  };
+  const detail = {
+    ...record,
+    previousYear: 2025,
+    previousAmountIdr: 2_169_349,
+    increaseIdr: 158_037,
+    increasePercent: 7.28,
+  };
+  return new WageViewModel({
+    getAllUmp: async () => [record],
+    getProvinceUmpDetail: async () => detail,
+    getProvinceUmpHistory: async () => [{
+      ...detail,
+      previousYear: 2025,
+    }],
+    getRegencyUmk: async () => ({
+      regencyCode: '33.19',
+      regencyName: 'Kabupaten Kudus',
+      provinceCode: '33',
+      provinceName: 'Jawa Tengah',
+      umk: {
+        ...record,
+        regencyCode: '33.19',
+        regencyName: 'Kabupaten Kudus',
+      },
+      history: [],
+    }),
+  });
+}
+
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -276,6 +315,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     holidayVM: createHolidayViewModel(),
     bmkgVM: createBmkgViewModel(),
     postalCodeVM: createPostalCodeViewModel(),
+    wageVM: createWageViewModel(),
   };
 
   t.after(async () => {
@@ -364,6 +404,9 @@ test('built-in command plugins register metadata requirements and mandi works in
   ]) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of ['ump', 'umk', 'umr', 'upah']) {
+    assert.equal(commands.includes(command), true);
+  }
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -380,6 +423,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     holidayVM: createHolidayViewModel(),
     bmkgVM: createBmkgViewModel(),
     postalCodeVM: createPostalCodeViewModel(),
+    wageVM: createWageViewModel(),
   };
   const islamReply = await manager.dispatch('islam', {
     ...context,
@@ -425,6 +469,19 @@ test('built-in command plugins register metadata requirements and mandi works in
   }, services);
   assert.match(postalReply?.menuText || '', /\*10110\*/);
   assert.match(postalReply?.menuText || '', /Gambir/);
+  const wageHelpReply = await manager.dispatch('ump', {
+    ...context,
+    command: 'ump',
+    args: ['help'],
+  }, services);
+  assert.match(wageHelpReply?.menuText || '', /Panduan UMP\/UMK Indonesia/);
+  const umkReply = await manager.dispatch('umk', {
+    ...context,
+    command: 'umk',
+    args: ['Kudus'],
+  }, services);
+  assert.match(umkReply?.menuText || '', /UMK Kabupaten Kudus/);
+  assert.match(umkReply?.menuText || '', /Sumber: Refnusa/);
   const kursReply = await manager.dispatch('kurs', {
     ...context,
     command: 'kurs',
