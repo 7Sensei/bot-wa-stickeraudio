@@ -12,11 +12,14 @@ export interface ParsedMedia {
 export interface ParsedCommand {
   chatId: string;
   senderId: string;
+  senderJid?: string;
+  senderName?: string;
   messageId: string;
   command: string;
   args: string[];
   rawText: string;
   quotedParticipant?: string;
+  quotedSenderJid?: string;
   quotedText?: string;
   quotedMessageId?: string;
   quotedMessageType?: string;
@@ -83,6 +86,21 @@ function unwrapDocumentMessage(
   return msg?.documentMessage || msg?.documentWithCaptionMessage?.message?.documentMessage;
 }
 
+function extractContextInfo(message: proto.IMessage | null | undefined) {
+  const document = unwrapDocumentMessage(message);
+  return (
+    message?.extendedTextMessage?.contextInfo ||
+    message?.imageMessage?.contextInfo ||
+    message?.videoMessage?.contextInfo ||
+    message?.audioMessage?.contextInfo ||
+    message?.stickerMessage?.contextInfo ||
+    document?.contextInfo ||
+    message?.documentWithCaptionMessage?.message?.extendedTextMessage?.contextInfo ||
+    message?.documentWithCaptionMessage?.message?.imageMessage?.contextInfo ||
+    message?.documentWithCaptionMessage?.message?.videoMessage?.contextInfo
+  );
+}
+
 /**
  * Mengekstrak teks/caption dari berbagai tipe pesan WhatsApp (termasuk dokumen ber-caption)
  */
@@ -107,23 +125,23 @@ export function extractMessageText(message: proto.IMessage | null | undefined): 
 export function extractQuotedParticipant(
   message: proto.IMessage | null | undefined
 ): string | undefined {
-  return message?.extendedTextMessage?.contextInfo?.participant || undefined;
+  return extractContextInfo(message)?.participant || undefined;
 }
 
 export function extractQuotedMessageText(message: proto.IMessage | null | undefined): string {
-  return extractMessageText(message?.extendedTextMessage?.contextInfo?.quotedMessage);
+  return extractMessageText(extractContextInfo(message)?.quotedMessage);
 }
 
 export function extractQuotedMessageId(
   message: proto.IMessage | null | undefined
 ): string | undefined {
-  return message?.extendedTextMessage?.contextInfo?.stanzaId || undefined;
+  return extractContextInfo(message)?.stanzaId || undefined;
 }
 
 export function extractQuotedMessageType(
   message: proto.IMessage | null | undefined
 ): string | undefined {
-  const quoted = message?.extendedTextMessage?.contextInfo?.quotedMessage;
+  const quoted = extractContextInfo(message)?.quotedMessage;
   if (!quoted) return undefined;
   if (quoted.stickerMessage) return 'stickerMessage';
   if (quoted.imageMessage) return 'imageMessage';
@@ -136,7 +154,7 @@ export function extractQuotedMessageType(
 }
 
 export function extractMentionedJids(message: proto.IMessage | null | undefined): string[] {
-  return message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
+  return extractContextInfo(message)?.mentionedJid || [];
 }
 
 /**

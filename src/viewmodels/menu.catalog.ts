@@ -92,11 +92,16 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
-    title: 'Hiburan',
+    title: 'Hiburan & Fun',
     entries: [
       {
         commands: ['mandi'],
         summary: 'Kirim pesan lucu soal mandi (balas atau sebut seseorang untuk menandai).',
+        plugin: true,
+      },
+      {
+        commands: ['cekgila', 'gila'],
+        summary: 'Cek persentase kegilaan diri sendiri atau orang lain lewat tag, reply, atau nama (.cekgila @tag, .cekgila (reply pesan), .cekgila Budi).',
         plugin: true,
       },
     ],

@@ -19,6 +19,7 @@ import { BmkgViewModel } from '../viewmodels/bmkg.vm.js';
 import { PostalCodeViewModel } from '../viewmodels/postal-code.vm.js';
 import { WageViewModel } from '../viewmodels/wage.vm.js';
 import { FreeFireViewModel } from '../viewmodels/freefire.vm.js';
+import { CekGilaViewModel } from '../viewmodels/cek-gila.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
@@ -364,6 +365,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     postalCodeVM: createPostalCodeViewModel(),
     wageVM: createWageViewModel(),
     freefireVM: createFreeFireViewModel(),
+    cekGilaVM: new CekGilaViewModel(() => 0.5),
   };
 
   t.after(async () => {
@@ -458,6 +460,9 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['ff', 'freefire', 'cekff']) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of ['cekgila', 'gila']) {
+    assert.equal(commands.includes(command), true);
+  }
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -476,7 +481,18 @@ test('built-in command plugins register metadata requirements and mandi works in
     postalCodeVM: createPostalCodeViewModel(),
     wageVM: createWageViewModel(),
     freefireVM: createFreeFireViewModel(),
+    cekGilaVM: new CekGilaViewModel(() => 0.5),
   };
+  const cekGilaReply = await manager.dispatch('cekgila', {
+    ...context,
+    command: 'cekgila',
+    args: [],
+    mentionedJids: ['6281111111111@s.whatsapp.net'],
+    senderJid: context.senderId,
+    senderName: 'Pengirim',
+  }, services);
+  assert.match(cekGilaReply?.menuText || '', /Target: @6281111111111/);
+  assert.deepEqual(cekGilaReply?.mentions, ['6281111111111@s.whatsapp.net']);
   const islamReply = await manager.dispatch('islam', {
     ...context,
     command: 'islam',

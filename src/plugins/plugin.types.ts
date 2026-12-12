@@ -16,6 +16,7 @@ import type { PostalCodeViewModel } from '../viewmodels/postal-code.vm.js';
 import type { WageViewModel } from '../viewmodels/wage.vm.js';
 import type { FreeFireViewModel } from '../viewmodels/freefire.vm.js';
 import type { StickerViewModel } from '../viewmodels/sticker.vm.js';
+import type { CekGilaViewModel } from '../viewmodels/cek-gila.vm.js';
 
 export interface PluginServices {
   stickerVM: StickerViewModel;
@@ -35,6 +36,7 @@ export interface PluginServices {
   postalCodeVM: PostalCodeViewModel;
   wageVM: WageViewModel;
   freefireVM: FreeFireViewModel;
+  cekGilaVM: CekGilaViewModel;
 }
 
 export interface PluginResponse {

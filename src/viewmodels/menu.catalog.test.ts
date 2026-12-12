@@ -3,12 +3,13 @@ import test from 'node:test';
 import { buildMenuMessages } from './menu.catalog.js';
 
 test('default menu lists features without command details', () => {
-  const result = buildMenuMessages(undefined, '.', ['ff', 'freefire', 'cekff']);
+  const result = buildMenuMessages(undefined, '.', ['ff', 'freefire', 'cekff', 'mandi', 'cekgila']);
 
   assert.ok(result);
   assert.equal(result.messages.length, 1);
   assert.match(result.messages[0]!, /Stiker dan media/);
   assert.match(result.messages[0]!, /Game dan trivia/);
+  assert.match(result.messages[0]!, /Hiburan & Fun/);
   assert.doesNotMatch(result.messages[0]!, /\.s\b|Ubah gambar/i);
   assert.doesNotMatch(result.messages[0]!, /Free Fire|freefire/i);
 });
@@ -17,6 +18,8 @@ test('all menu lists registered commands without summaries', () => {
   const result = buildMenuMessages('all', '.', [
     'anime',
     'mandi',
+    'cekgila',
+    'gila',
     'kurs',
     'valas',
     'crypto',
@@ -70,6 +73,8 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.s\b/);
   assert.match(result.messages[0]!, /\.anime\b/);
   assert.match(result.messages[0]!, /\.mandi\b/);
+  assert.match(result.messages[0]!, /\.cekgila\b/);
+  assert.match(result.messages[0]!, /\.gila\b/);
   assert.match(result.messages[0]!, /\.kurs\b/);
   assert.match(result.messages[0]!, /\.valas\b/);
   assert.match(result.messages[0]!, /\.crypto\b/);
@@ -121,6 +126,8 @@ test('detailed menu includes summaries and splits output into multiple messages'
   const result = buildMenuMessages('alldetail', '.', [
     'anime',
     'mandi',
+    'cekgila',
+    'gila',
     'kurs',
     'crypto',
     'steam',
@@ -145,6 +152,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   assert.ok(result.messages.some((message) => /Cari anime/.test(message)));
   assert.ok(result.messages.some((message) =>
     /Kirim pesan lucu soal mandi \(balas atau sebut seseorang untuk menandai\)/.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Cek persentase kegilaan diri sendiri atau orang lain.*\(\.cekgila @tag, \.cekgila \(reply pesan\), \.cekgila Budi\)/i.test(message)
   ));
   assert.ok(result.messages.some((message) =>
     /simulasi konversi Rupiah \(\.kurs USD 100\)/.test(message)
