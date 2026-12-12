@@ -15,6 +15,7 @@ import { TmdbViewModel } from '../viewmodels/tmdb.vm.js';
 import { IslamViewModel } from '../viewmodels/islam.vm.js';
 import { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
 import { HolidayViewModel } from '../viewmodels/holiday.vm.js';
+import { BmkgViewModel } from '../viewmodels/bmkg.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
@@ -193,6 +194,40 @@ function createHolidayViewModel(): HolidayViewModel {
   });
 }
 
+function createBmkgViewModel(): BmkgViewModel {
+  const earthquake = {
+    tanggal: '12 Des 2026',
+    jam: '09:05:55 WIB',
+    dateTime: '2026-12-12T02:05:55+00:00',
+    coordinates: '-8.18,118.47',
+    lintang: '8.18 LS',
+    bujur: '118.47 BT',
+    magnitude: '3.8',
+    kedalaman: '10 km',
+    wilayah: '39 km utara Dompu',
+    potensi: 'Tidak berpotensi tsunami',
+    dirasakan: 'III Bima',
+    shakemapUrl: 'https://data.bmkg.go.id/DataMKG/TEWS/20261212090555.mmi.jpg',
+  };
+  return new BmkgViewModel({
+    getLatestEarthquake: async () => earthquake,
+    getRecentEarthquakes: async () => [earthquake],
+    getFeltEarthquakes: async () => [earthquake],
+    getWeatherForecast: async () => ({
+      location: {
+        adm4: '33.18.11.2001',
+        provinsi: 'Jawa Tengah',
+        kotkab: 'Kabupaten Pati',
+        kecamatan: 'Gembong',
+        desa: 'Baleadi',
+        timezone: 'Asia/Jakarta',
+      },
+      forecasts: [],
+    }),
+    getWeatherWarnings: async () => [],
+  });
+}
+
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -222,6 +257,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     islamVM: new IslamViewModel(),
     autoSholatVM: new AutoSholatViewModel(),
     holidayVM: createHolidayViewModel(),
+    bmkgVM: createBmkgViewModel(),
   };
 
   t.after(async () => {
@@ -302,6 +338,11 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['libur', 'harilibur', 'tanggalmerah', 'cuti']) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of [
+    'bmkg', 'gempa', 'infogempa', 'cuaca', 'prakiraancuaca', 'nowcast', 'peringatancuaca',
+  ]) {
+    assert.equal(commands.includes(command), true);
+  }
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -316,6 +357,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     islamVM: new IslamViewModel(),
     autoSholatVM: new AutoSholatViewModel(),
     holidayVM: createHolidayViewModel(),
+    bmkgVM: createBmkgViewModel(),
   };
   const islamReply = await manager.dispatch('islam', {
     ...context,
@@ -335,6 +377,19 @@ test('built-in command plugins register metadata requirements and mandi works in
     args: ['help'],
   }, services);
   assert.match(holidayReply?.menuText || '', /Panduan Hari Libur Indonesia/);
+  const bmkgReply = await manager.dispatch('bmkg', {
+    ...context,
+    command: 'bmkg',
+    args: [],
+  }, services);
+  assert.match(bmkgReply?.menuText || '', /Informasi Cuaca & Gempa BMKG/);
+  const earthquakeReply = await manager.dispatch('gempa', {
+    ...context,
+    command: 'gempa',
+    args: [],
+  }, services);
+  assert.match(earthquakeReply?.menuText || '', /Potensi tsunami/);
+  assert.equal(earthquakeReply?.imageUrl, 'https://data.bmkg.go.id/DataMKG/TEWS/20261212090555.mmi.jpg');
   const kursReply = await manager.dispatch('kurs', {
     ...context,
     command: 'kurs',

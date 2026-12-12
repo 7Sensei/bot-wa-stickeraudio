@@ -67,6 +67,16 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
+    title: 'Cuaca & Gempa (BMKG)',
+    entries: [
+      {
+        commands: ['bmkg', 'gempa', 'infogempa', 'cuaca', 'prakiraancuaca', 'nowcast', 'peringatancuaca'],
+        summary: 'Cek gempa terbaru dan peta guncangan, gempa M 5.0+ atau dirasakan, prakiraan cuaca 3 hari, serta peringatan dini (.gempa, .gempa dirasakan, .cuaca Kudus, .nowcast).',
+        plugin: true,
+      },
+    ],
+  },
+  {
     title: 'Hiburan',
     entries: [
       {

@@ -257,6 +257,7 @@ npm start
 | `.tmdb` / `.film` / `.movie` / `.series` | Mencari film, serial, aktor, trending, bioskop, dan rekomendasi; detail mengirim poster | `.tmdb Oppenheimer`, `.tmdb movie 872585`, `.tmdb trending`, atau `.tmdb bioskop` |
 | `.islam` / `.sholat` / `.quran` / `.hadis` / `.arbain` / `.husna` / `.hijriah` / `.kiblat` | Fitur ibadah: jadwal sholat, pengingat otomatis grup, Al-Quran dan tafsir, hadis, Asmaul Husna, kalender Hijriah, dan arah kiblat | `.autosholat on Kudus wib`, `.sholat Kudus`, `.quran 2:255`, `.hadis cari sabar`, `.arbain 1`, `.husna 1`, `.hijriah`, `.kiblat Kudus` |
 | `.libur` / `.harilibur` / `.tanggalmerah` / `.cuti` | Cek libur nasional, cuti bersama, status tanggal, kalender bulanan, dan hari peringatan nasional | `.libur`, `.libur 2026`, `.libur desember`, `.libur 2026-12-25`, `.libur cari idul fitri` |
+| `.bmkg` / `.gempa` / `.cuaca` / `.nowcast` | Informasi gempa bumi, prakiraan cuaca 3 hari, dan peringatan dini cuaca BMKG | `.gempa`, `.gempa dirasakan`, `.cuaca Kudus`, atau `.nowcast` |
 | `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat). Saat waktu habis, bot memberi tahu tebak gambar sudah ditutup | `.tebak`, `.tebak 2`, `.tebak list` |
 | `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
 | `.jawab` | Menyerah dan melihat jawaban `.ivan` atau `.tebak` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
@@ -304,6 +305,8 @@ Fitur `.islam` dan shortcut-nya memakai [MyQuran API v3](https://api.myquran.com
 Pengingat jadwal sholat otomatis dikonfigurasi per grup oleh admin grup atau owner: `.autosholat on <kota> [wib|wita|wit] [imsak]`, `.autosholat status`, `.autosholat test`, dan `.autosholat off` (alias `.autoadzan`). Owner dapat memakai `.autosholat list` di chat pribadi untuk melihat grup aktif. Pengingat memeriksa jadwal tiap 30 detik sesuai zona waktu grup; konfigurasi serta status pengiriman tersimpan lokal di `data/autosholat.json` dan tidak ikut di-commit.
 
 Perintah `.libur`, `.harilibur`, `.tanggalmerah`, dan `.cuti` menggunakan API publik tanpa API key untuk melihat kalender libur nasional/cuti bersama Indonesia. Gunakan `.libur` untuk daftar terdekat, `.libur 2026` atau `.libur desember` untuk kalender, `.libur 2026-12-25` untuk memeriksa tanggal, `.libur cari idul fitri` untuk mencari perayaan, dan `.libur peringatan` untuk hari nasional non-libur. Respons bersumber dari SKB 3 Menteri (API Libur Indonesia); hasil disimpan dalam cache lokal selama 24 jam.
+
+Perintah `.bmkg`, `.gempa`, `.cuaca`, dan `.nowcast` menggunakan Data Terbuka BMKG tanpa API key. Bot menampilkan gempa terbaru beserta peta guncangan, daftar gempa M 5.0+/dirasakan, prakiraan cuaca tiga hari berdasarkan nama wilayah atau kode `adm4`, dan peringatan dini cuaca aktif yang dapat difilter berdasarkan provinsi. Data wilayah disimpan selama 24 jam, prakiraan/peringatan selama 30 menit, dan data gempa selama 5 menit.
 
 Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan karena endpoint yang diperiksa menolak permintaan (`403`). Tema grup protokol khusus juga dilewati karena belum dapat diverifikasi. Aset visual dari repo sumber tidak digunakan.
 

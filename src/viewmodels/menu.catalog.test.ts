@@ -43,6 +43,13 @@ test('all menu lists registered commands without summaries', () => {
     'harilibur',
     'tanggalmerah',
     'cuti',
+    'bmkg',
+    'gempa',
+    'infogempa',
+    'cuaca',
+    'prakiraancuaca',
+    'nowcast',
+    'peringatancuaca',
     'custom-plugin-command',
   ]);
 
@@ -78,6 +85,13 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.harilibur\b/);
   assert.match(result.messages[0]!, /\.tanggalmerah\b/);
   assert.match(result.messages[0]!, /\.cuti\b/);
+  assert.match(result.messages[0]!, /\.bmkg\b/);
+  assert.match(result.messages[0]!, /\.gempa\b/);
+  assert.match(result.messages[0]!, /\.infogempa\b/);
+  assert.match(result.messages[0]!, /\.cuaca\b/);
+  assert.match(result.messages[0]!, /\.prakiraancuaca\b/);
+  assert.match(result.messages[0]!, /\.nowcast\b/);
+  assert.match(result.messages[0]!, /\.peringatancuaca\b/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
 });
@@ -94,6 +108,7 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'islam',
     'autosholat',
     'libur',
+    'bmkg',
   ]);
 
   assert.ok(result);
@@ -124,6 +139,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Cek libur nasional dan cuti bersama.*\(\.libur, \.libur 2026, \.libur desember, \.libur 2026-12-25, \.libur cari idul fitri\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Cek gempa terbaru dan peta guncangan.*\(\.gempa, \.gempa dirasakan, \.cuaca Kudus, \.nowcast\)/i.test(message)
   ));
 });
 
