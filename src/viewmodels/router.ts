@@ -18,6 +18,8 @@ import { cryptoViewModel, CryptoViewModel } from './crypto.vm.js';
 import { steamViewModel, SteamViewModel } from './steam.vm.js';
 import { tcgViewModel, TcgViewModel } from './tcg.vm.js';
 import { tmdbViewModel, TmdbViewModel } from './tmdb.vm.js';
+import { islamViewModel, IslamViewModel } from './islam.vm.js';
+import { autoSholatViewModel, AutoSholatViewModel } from './auto-sholat.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 
@@ -49,7 +51,9 @@ export class CommandRouter {
     private readonly cryptoVM: CryptoViewModel = cryptoViewModel,
     private readonly steamVM: SteamViewModel = steamViewModel,
     private readonly tcgVM: TcgViewModel = tcgViewModel,
-    private readonly tmdbVM: TmdbViewModel = tmdbViewModel
+    private readonly tmdbVM: TmdbViewModel = tmdbViewModel,
+    private readonly islamVM: IslamViewModel = islamViewModel,
+    private readonly autoSholatVM: AutoSholatViewModel = autoSholatViewModel
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -413,6 +417,8 @@ export class CommandRouter {
             steamVM: this.steamVM,
             tcgVM: this.tcgVM,
             tmdbVM: this.tmdbVM,
+            islamVM: this.islamVM,
+            autoSholatVM: this.autoSholatVM,
           });
           return pluginResponse
             ? { handled: true, ...pluginResponse }

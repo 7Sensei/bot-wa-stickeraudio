@@ -42,6 +42,21 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
+    title: 'Islami & Ibadah (MyQuran)',
+    entries: [
+      {
+        commands: [
+          'islam', 'muslim', 'islami', 'sholat', 'jadwalsholat', 'imsak',
+          'quran', 'alquran', 'ayat', 'surat', 'surah', 'hadis', 'hadits',
+          'arbain', 'husna', 'asmaulhusna', 'hijriah', 'kalender', 'hijri',
+          'kiblat', 'qibla', 'autosholat', 'autoadzan',
+        ],
+        summary: 'Jadwal sholat, pengingat otomatis grup, Al-Quran dan tafsir, hadis, Arbain, Asmaul Husna, kalender Hijriah, serta arah kiblat (.autosholat on Kudus, .islam, .sholat Kudus, .quran 2:255, .hadis cari sabar, .arbain 1, .husna 1, .hijriah, .kiblat Kudus).',
+        plugin: true,
+      },
+    ],
+  },
+  {
     title: 'Hiburan',
     entries: [
       {

@@ -12,6 +12,8 @@ import { CryptoViewModel } from '../viewmodels/crypto.vm.js';
 import { SteamViewModel } from '../viewmodels/steam.vm.js';
 import { TcgViewModel } from '../viewmodels/tcg.vm.js';
 import { TmdbViewModel } from '../viewmodels/tmdb.vm.js';
+import { IslamViewModel } from '../viewmodels/islam.vm.js';
+import { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
@@ -199,6 +201,8 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     steamVM: createSteamViewModel(),
     tcgVM: createTcgViewModel(),
     tmdbVM: createTmdbViewModel(),
+    islamVM: new IslamViewModel(),
+    autoSholatVM: new AutoSholatViewModel(),
   };
 
   t.after(async () => {
@@ -238,6 +242,8 @@ test('built-in command plugins register metadata requirements and mandi works in
   await manager.start();
   assert.equal(manager.requiresGroupMetadata('gc-close'), true);
   assert.equal(manager.requiresGroupMetadata('join'), false);
+  assert.equal(manager.requiresGroupMetadata('autosholat'), true);
+  assert.equal(manager.requiresGroupMetadata('autoadzan'), true);
   assert.equal(manager.requiresGroupMetadata('ghstalk'), false);
   assert.equal(manager.requiresGroupMetadata('anime'), false);
   assert.equal(manager.requiresGroupMetadata('animeinfo'), false);
@@ -264,6 +270,16 @@ test('built-in command plugins register metadata requirements and mandi works in
   assert.equal(commands.includes('film'), true);
   assert.equal(commands.includes('movie'), true);
   assert.equal(commands.includes('series'), true);
+  for (const command of [
+    'islam', 'muslim', 'islami', 'sholat', 'jadwalsholat', 'imsak',
+    'quran', 'alquran', 'ayat', 'surat', 'surah', 'hadis', 'hadits',
+    'arbain', 'husna', 'asmaulhusna', 'hijriah', 'kalender', 'hijri',
+    'kiblat', 'qibla',
+  ]) {
+    assert.equal(commands.includes(command), true);
+  }
+  assert.equal(commands.includes('autosholat'), true);
+  assert.equal(commands.includes('autoadzan'), true);
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -275,7 +291,21 @@ test('built-in command plugins register metadata requirements and mandi works in
     steamVM: createSteamViewModel(),
     tcgVM: createTcgViewModel(),
     tmdbVM: createTmdbViewModel(),
+    islamVM: new IslamViewModel(),
+    autoSholatVM: new AutoSholatViewModel(),
   };
+  const islamReply = await manager.dispatch('islam', {
+    ...context,
+    command: 'islam',
+    args: [],
+  }, services);
+  assert.match(islamReply?.menuText || '', /Fitur Islami & Ibadah/);
+  const autoSholatReply = await manager.dispatch('autoadzan', {
+    ...context,
+    command: 'autoadzan',
+    args: ['help'],
+  }, services);
+  assert.match(autoSholatReply?.menuText || '', /Pengingat Sholat Otomatis/);
   const kursReply = await manager.dispatch('kurs', {
     ...context,
     command: 'kurs',

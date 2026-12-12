@@ -9,6 +9,7 @@ import {
 import { normalizeSettingsJid } from '../models/settings.repository.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import { OutboundThrottle } from '../utils/outbound-throttle.js';
+import { autoSholatViewModel, type AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
 
 export type WASocket = ReturnType<typeof makeWASocket>;
 
@@ -17,11 +18,14 @@ export class WhatsAppView {
   private isSubscribed = false;
   private unsubscribes: (() => void)[] = [];
   private readonly outboundThrottle = new OutboundThrottle();
+  private autoSholatInterval: ReturnType<typeof setInterval> | null = null;
+  private autoSholatTickRunning = false;
 
   constructor(
     private readonly stStore: StickerStore = stickerStore,
     private readonly auStore: AudioStore = audioStore,
-    private readonly log = defaultLogger
+    private readonly log = defaultLogger,
+    private readonly autoSholatVM: AutoSholatViewModel = autoSholatViewModel
   ) {}
 
   /**
@@ -34,11 +38,49 @@ export class WhatsAppView {
    * Mengikat socket Baileys yang aktif ke View
    */
   bindSocket(sock: WASocket): void {
+    if (this.sock && this.sock !== sock) this.stopAutoSholatScheduler();
     this.sock = sock;
 
     if (!this.isSubscribed) {
       this.subscribeToStores();
       this.isSubscribed = true;
+    }
+  }
+
+  startAutoSholatScheduler(): void {
+    if (!this.sock || this.autoSholatInterval) return;
+    const sock = this.sock;
+    this.autoSholatInterval = setInterval(() => {
+      void this.runAutoSholatTick(sock);
+    }, 30_000);
+    void this.runAutoSholatTick(sock);
+  }
+
+  stopAutoSholatScheduler(): void {
+    if (this.autoSholatInterval) clearInterval(this.autoSholatInterval);
+    this.autoSholatInterval = null;
+  }
+
+  private async runAutoSholatTick(sock: WASocket): Promise<void> {
+    if (this.autoSholatTickRunning || this.sock !== sock || !this.autoSholatInterval) return;
+    this.autoSholatTickRunning = true;
+    try {
+      const notifications = await this.autoSholatVM.checkDueNotifications();
+      for (const notification of notifications) {
+        if (this.sock !== sock || !this.autoSholatInterval) break;
+        try {
+          await sock.sendMessage(notification.jid, { text: notification.text });
+        } catch (error) {
+          this.log.error(
+            { err: error, groupJid: notification.jid },
+            'Gagal mengirim pengingat sholat otomatis ke grup'
+          );
+        }
+      }
+    } catch (error) {
+      this.log.error({ err: error }, 'Gagal memeriksa pengingat sholat otomatis');
+    } finally {
+      this.autoSholatTickRunning = false;
     }
   }
 
@@ -412,6 +454,7 @@ export class WhatsAppView {
    * Melepas langganan store dan membersihkan cache saat sesi dihentikan
    */
   dispose(): void {
+    this.stopAutoSholatScheduler();
     for (const unsub of this.unsubscribes) {
       unsub();
     }

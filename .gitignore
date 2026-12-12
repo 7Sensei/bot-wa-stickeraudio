@@ -23,6 +23,7 @@ temp/
 secrets/
 cache/
 data/settings.db*
+data/
 
 # Logs
 logs/

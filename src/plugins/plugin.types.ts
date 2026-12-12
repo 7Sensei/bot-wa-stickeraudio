@@ -8,6 +8,8 @@ import type { CryptoViewModel } from '../viewmodels/crypto.vm.js';
 import type { SteamViewModel } from '../viewmodels/steam.vm.js';
 import type { TcgViewModel } from '../viewmodels/tcg.vm.js';
 import type { TmdbViewModel } from '../viewmodels/tmdb.vm.js';
+import type { IslamViewModel } from '../viewmodels/islam.vm.js';
+import type { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
 import type { StickerViewModel } from '../viewmodels/sticker.vm.js';
 
 export interface PluginServices {
@@ -21,6 +23,8 @@ export interface PluginServices {
   steamVM: SteamViewModel;
   tcgVM: TcgViewModel;
   tmdbVM: TmdbViewModel;
+  islamVM: IslamViewModel;
+  autoSholatVM: AutoSholatViewModel;
 }
 
 export interface PluginResponse {

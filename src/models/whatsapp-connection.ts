@@ -182,6 +182,7 @@ export function createWhatsAppConnection(
       const { connection, lastDisconnect } = update;
 
       if (connection === 'close') {
+        connectionRuntime.whatsAppView.stopAutoSholatScheduler();
         clearTimers();
         const statusCode = (lastDisconnect?.error as any)?.output?.statusCode;
 
@@ -236,6 +237,7 @@ export function createWhatsAppConnection(
           });
         }, delayMs);
       } else if (connection === 'open') {
+        connectionRuntime.whatsAppView.startAutoSholatScheduler();
         recentCloseTimestamps = [];
         const now = Date.now();
         onStatusChange('connected', { lastConnectedAt: now });

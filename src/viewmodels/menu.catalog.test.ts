@@ -29,6 +29,16 @@ test('all menu lists registered commands without summaries', () => {
     'film',
     'movie',
     'series',
+    'islam',
+    'sholat',
+    'quran',
+    'hadis',
+    'arbain',
+    'husna',
+    'hijriah',
+    'kiblat',
+    'autosholat',
+    'autoadzan',
     'custom-plugin-command',
   ]);
 
@@ -50,6 +60,16 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.film\b/);
   assert.match(result.messages[0]!, /\.movie\b/);
   assert.match(result.messages[0]!, /\.series\b/);
+  assert.match(result.messages[0]!, /\.islam\b/);
+  assert.match(result.messages[0]!, /\.sholat\b/);
+  assert.match(result.messages[0]!, /\.quran\b/);
+  assert.match(result.messages[0]!, /\.hadis\b/);
+  assert.match(result.messages[0]!, /\.arbain\b/);
+  assert.match(result.messages[0]!, /\.husna\b/);
+  assert.match(result.messages[0]!, /\.hijriah\b/);
+  assert.match(result.messages[0]!, /\.kiblat\b/);
+  assert.match(result.messages[0]!, /\.autosholat\b/);
+  assert.match(result.messages[0]!, /\.autoadzan\b/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
 });
@@ -63,6 +83,8 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'steam',
     'tcg',
     'tmdb',
+    'islam',
+    'autosholat',
   ]);
 
   assert.ok(result);
@@ -87,6 +109,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Cari film, serial, aktor, trending, dan rekomendasi \(\.tmdb Oppenheimer, \.tmdb movie 872585, \.tmdb trending, \.tmdb bioskop\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Jadwal sholat, pengingat otomatis grup.*\(\.autosholat on Kudus, \.islam, \.sholat Kudus, \.quran 2:255/i.test(message)
   ));
 });
 
